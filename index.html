@@ -330,11 +330,9 @@
   function depotDe(s){ return s && s.num ? getExtra().depots[s.num] || '' : ''; }
   var photoFaite = null;
   function photoOk(){ if (!photoFaite) photoFaite = ls('photoOk') || {}; return photoFaite; }
-  function sansHubo(){ return ls('sansHubo_' + wk()) || {}; }
-  function pasDeHubo(p){ var o = sansHubo(); o[p.cle] = Date.now(); ls('sansHubo_' + wk(), o); $('near').classList.remove('on'); drawPlaintes(); }
   function infoPl(p){
-    if (p.type === 'ALDI') return p.photo ? 'ALDI · photo à prendre (chaque semaine)' : 'ALDI · photo de la semaine envoyée';
-    if (p.type === 'HUBO') return p.photo ? 'HUBO · photo à prendre (1 fois par mois)' : (p.saute ? 'HUBO · pas de Hubo cette semaine' : 'HUBO · photo du mois envoyée');
+    if (p.type === 'ALDI') return p.photo ? 'ALDI · photo à prendre (chaque semaine)' : (p.surBon === false ? 'ALDI · pas d’Aldi sur le bon cette semaine' : 'ALDI · photo de la semaine envoyée');
+    if (p.type === 'HUBO') return p.photo ? 'HUBO · photo à prendre (1 fois par mois)' : (p.surBon === false ? 'HUBO · pas de Hubo sur le bon cette semaine' : 'HUBO · photo du mois envoyée');
     return p.photo ? 'Photo à prendre' : 'Fais attention à chaque passage';
   }
   function plaintesDe(s){
@@ -343,10 +341,10 @@
     return getExtra().plaintes.filter(function(p){ return p.secteurNorm === a || (b && p.secteurNorm === b); })
       .map(function(p){
         // ALDI (chaque semaine) / HUBO (une fois par mois) : une photo locale ne compte que si elle est plus récente que la limite du serveur
+        // (le serveur vérifie sur le bon BD Media de la semaine si ALDI / HUBO sont dans le stock)
         var lim = p.limite ? Date.parse(p.limite) : 0, fait = ok[p.cle] && (!lim || ok[p.cle] > lim), type = p.type || 'PLAINTE';
-        var hubo = type === 'HUBO', saute = hubo && !!sansHubo()[p.cle];
-        return { cle: p.cle, adr: p.adr, secteur: p.secteur, lat: p.lat, lon: p.lon, type: type, saute: saute,
-          photo: hubo ? (!!p.rappel && !fait && !saute) : (!!p.photo && !fait) }; })
+        return { cle: p.cle, adr: p.adr, secteur: p.secteur, lat: p.lat, lon: p.lon, type: type, surBon: p.surBon,
+          photo: !!p.photo && !fait }; })
       .sort(function(x, y){ return (y.photo - x.photo) || x.adr.localeCompare(y.adr); });
   }
   function plTexte(s){
@@ -490,24 +488,16 @@
       $('near').classList.remove('on'); drawPlaintes();
     });
   }
-  function confirmerSansHubo(p, ensuite){
-    modal('<h4>Pas de Hubo cette semaine ?</h4><div class="sub">Confirme seulement s’il n’y a <b>aucune pub Hubo</b> dans ton stock cette semaine. La photo sera redemandée la semaine prochaine.</div><div class="plinfo"></div>' +
-      '<button class="bt g" id="hOk">Oui, pas de Hubo cette semaine</button><button class="bt k" data-x="1">Retour</button>');
-    $('modBox').querySelector('.plinfo').textContent = p.adr;
-    $('hOk').onclick = function(){ fermer(); pasDeHubo(p); if (ensuite) ensuite(); };
-    $('modBox').querySelector('[data-x]').onclick = function(){ fermer(); if (ensuite) ensuite(); };
-  }
   function ouvrirPlaintes(){
     var L = plaintesDe(cur);
     modal('<h4>Adresses à plainte</h4><div class="sub">Livre bien à ces adresses. 📸 = une photo à envoyer à ton coach (ALDI chaque semaine, HUBO une fois par mois, plainte une seule fois).</div><div class="lst">' +
       (L.length ? L.map(function(p, i){ return '<div class="pli" data-i="' + i + '"><span><b></b><small>' + esc(infoPl(p)) + '</small></span>' +
-        (p.photo ? '<button data-p="' + i + '">📸 Photo</button>' + (p.type === 'HUBO' ? '<button data-h="' + i + '" style="background:#e2e8f0;color:#334155">Pas de Hubo</button>' : '') : '<em>⚠️</em>') + '</div>'; }).join('') : '<div class="sub" style="padding:14px 0">Aucune plainte pour ce secteur. 👍</div>') +
+        (p.photo ? '<button data-p="' + i + '">📸 Photo</button>' : '<em>⚠️</em>') + '</div>'; }).join('') : '<div class="sub" style="padding:14px 0">Aucune plainte pour ce secteur. 👍</div>') +
       '</div><button class="bt k" data-x="1">Fermer</button>');
     Array.prototype.forEach.call($('modBox').querySelectorAll('.pli'), function(el){ var p = L[+el.dataset.i];
       el.querySelector('b').textContent = p.adr;
       el.querySelector('span').onclick = function(){ if (p.lat != null && map) { fermer(); setOpen(false); follow = false; if (navOn) setNav(false); map.setView([p.lat, p.lon], 19); } };
-      var b = el.querySelector('button[data-p]'); if (b) b.onclick = function(){ photoPlainte(p); };
-      var h = el.querySelector('button[data-h]'); if (h) h.onclick = function(){ confirmerSansHubo(p, ouvrirPlaintes); }; });
+      var b = el.querySelector('button[data-p]'); if (b) b.onclick = function(){ photoPlainte(p); };});
     $('modBox').querySelector('[data-x]').onclick = fermer;
   }
   var MOTIFS = [['Straat niet bereikbaar', 'Rue infaisable'], ['Wegenwerken', 'Travaux'], ['Ander probleem', 'Autre souci']];
@@ -1081,12 +1071,10 @@
     // Photo obligatoire : pas de clôture tant qu'une adresse à plainte du secteur attend sa photo
     manquePhoto = plaintesDe(cur).filter(function(p){ return p.photo; });
     if (manquePhoto.length) al.unshift('<div class="al red">📸 <b>Clôture impossible</b> : il manque la photo de ' +
-      manquePhoto.map(function(p){ return '<b>' + esc(p.adr) + '</b>' + (p.type !== 'PLAINTE' ? ' (' + p.type + ')' : ''); }).join(', ') + '. Envoie-la d’abord à ton coach.' +
-      (manquePhoto[0].type === 'HUBO' ? '<br><button class="bt k" id="cHubo" style="margin-top:8px">Pas de Hubo cette semaine</button>' : '') + '</div>');
+      manquePhoto.map(function(p){ return '<b>' + esc(p.adr) + '</b>' + (p.type !== 'PLAINTE' ? ' (' + p.type + ')' : ''); }).join(', ') + '. Envoie-la d’abord à ton coach.' + '</div>');
     $('cAl').innerHTML = al.join('');
     $('cOk').textContent = manquePhoto.length ? '📸 Envoyer la photo (' + manquePhoto[0].adr + ')' : (pct != null && pct < PAYE ? 'Clôturer quand même' : 'Clôturer le secteur');
     $('cOk').className = manquePhoto.length ? 'bt g' : 'bt k';
-    if ($('cHubo')) $('cHubo').onclick = function(){ var p = manquePhoto[0]; $('cloture').classList.remove('on'); confirmerSansHubo(p, null); };
     $('cloture').classList.add('on');
   }
   $('cBack').onclick = function(){ $('cloture').classList.remove('on'); };
