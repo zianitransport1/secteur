@@ -103,6 +103,11 @@
   .pla span{flex:1;min-width:0}
   .pla small{display:block;color:var(--mut);font-size:12px}
   .pla .x{border:0;background:var(--soft);border-radius:8px;width:32px;height:32px;cursor:pointer;flex:none}
+  .tuto{background:#fff;border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.8fr) auto;gap:12px;align-items:center;margin-top:8px;box-shadow:0 1px 3px rgba(15,23,42,.06);border-left:5px solid var(--blue)}
+  .tuto.souci{border-left-color:var(--red);background:#fef2f2}.tuto.lent{border-left-color:var(--amber)}.tuto.fini{border-left-color:var(--green)}
+  .tuto b{display:block;font-size:15px}.tuto small{color:var(--mut);font-size:12px}
+  .tuto .et{font-size:14px;margin-bottom:6px}.tuto .al{color:var(--red);font-weight:700;font-size:13px;margin-top:4px}
+  @media (max-width:760px){ .tuto{grid-template-columns:minmax(0,1fr) auto} .tuto .pr{grid-column:1 / -1;grid-row:2} }
   @media (max-width:760px){
     .tiles{grid-template-columns:repeat(2,1fr)}
     .row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n act" "c c" "p p";gap:8px}
@@ -171,6 +176,8 @@
       '<div class="tools"><div class="seg" id="seg"></div><select id="st"></select><input id="q" type="search" placeholder="Chercher un secteur ou un chauffeur"></div>' +
       '<div class="list" id="list"></div>' +
       '<details class="libres" id="libresBox"><summary id="libresT"></summary><div class="hint" id="libresH"></div><div id="libres"></div></details>' +
+      '<h2>Tutoriels des nouveaux chauffeurs</h2><div class="hint">Lance le tutoriel WhatsApp pour un nouveau chauffeur, puis suis où il en est. En rouge : il a appuyé sur « J’ai un souci ». En orange : rien depuis plus de 24 h. « Relancer » lui renvoie un message pour reprendre là où il s’est arrêté.</div>' +
+      '<div class="tools"><select id="tuCh"><option value="">Choisir un chauffeur…</option></select><button class="btn blue" id="tuGo">📲 Lancer le tutoriel</button></div><div id="tuList"><div class="hint">Chargement…</div></div>' +
       '<h2>Bonus de couverture</h2><div class="hint">Activé = bonus de 15 % à 98 %, visible seulement par ce chauffeur (« Bonus de 15 % gagné » quand il clôture à 98 % ou plus) et compté sur sa fiche de paie. Non activé = le chauffeur ne voit jamais de bonus. Dans l’appli, tout le monde voit qu’un secteur est payé à partir de 98 %.</div>' +
       '<div class="drivers" id="drivers"></div>' +
       '<h2>Adresses à plainte</h2><div class="hint">Importe la capture d’écran du tableau de plaintes envoyée par un coach : les adresses s’ajoutent dans l’appli des chauffeurs (📸 photo une seule fois, puis ⚠️ rappel à chaque passage, alerte à 50 m).</div>' +
@@ -179,11 +186,13 @@
     $('plImg').onchange = function(){ var f = this.files && this.files[0]; this.value = ''; if (f) importer(f); };
     $('plQ').oninput = function(e){ plQ = e.target.value.toLowerCase(); renderPlaintes(); };
     chargerPlaintes();
+    $('tuGo').onclick = lancerTuto;
+    chargerTutos();
     $('wk').innerHTML = WEEKS.map(function(o){ var s = semaineDe(o);
       return '<option value="' + o + '">Semaine ' + s.n + (o === 1 ? ' · à venir' : o === 0 ? ' · en cours' : '') + ' (' + s.du + ' → ' + s.au + ')</option>'; }).join('');
     $('wk').value = String(w);
     $('wk').onchange = function(e){ w = +e.target.value; data = null; load(true); };
-    $('refresh').onclick = function(){ load(); };
+    $('refresh').onclick = function(){ load(); chargerTutos(); };
     if ($('quitter')) $('quitter').onclick = function(){ try { localStorage.removeItem('mt_admin'); } catch (e) {} location.href = 'index.html'; };
     $('q').oninput = function(e){ q = e.target.value.toLowerCase(); renderList(); };
     $('st').onchange = function(e){ st = e.target.value; store('st', st); renderList(); };
@@ -275,6 +284,53 @@
     var fini = !!t.fin, bh = s.bal && t.actifMin > 0 ? Math.round(s.bal / (t.actifMin / 60)) : null;
     return '<span class="tps">⏱ ' + hm(t.debut) + ' → ' + (fini ? hm(t.fin).replace(hm(t.debut).split(' ')[0] + ' ', '') : 'en cours') +
       ' · ' + duree(t.actifMin) + (t.pauseMin ? ' (+' + duree(t.pauseMin) + ' de pause)' : '') + (fini && bh ? ' · <strong>' + bh + ' boîtes/h</strong>' : '') + '</span>';
+  }
+
+  // ---- Tutoriels des nouveaux chauffeurs (bot WhatsApp) ----
+  var TUTO = 'https://ziani1.app.n8n.cloud/webhook/tutoriels-admin', tutos = null;
+  function tutoCall(body){
+    body.t = tok;
+    return fetch(TUTO, { method:'POST', headers:{ 'Content-Type':'text/plain' }, body: JSON.stringify(body), cache:'no-store' })
+      .then(function(r){ if (!r.ok) throw new Error('serveur'); return r.json(); });
+  }
+  function chargerTutos(){
+    tutoCall({ a:'liste' }).then(function(d){ tutos = d; renderTutos(); })
+      .catch(function(){ if ($('tuList')) $('tuList').innerHTML = '<div class="hint">Suivi indisponible (connexion).</div>'; });
+  }
+  var TEL = { android:'🤖 Android', iphone:'🍏 iPhone → PDA à donner', deux:'📱 iPhone + Android' };
+  function renderTutos(){
+    if (!tutos || !$('tuList')) return;
+    var sel = $('tuCh'), v = sel.value;
+    sel.innerHTML = '<option value="">Choisir un chauffeur…</option>' + (tutos.chauffeurs || []).map(function(c){
+      return '<option value="' + c.id + '">' + esc(c.nom) + ' (' + c.langue + ')</option>'; }).join('');
+    sel.value = v;
+    var L = tutos.suivis || [];
+    $('tuList').innerHTML = L.length ? L.map(function(t){
+      var h = t.maj ? (Date.now() - Date.parse(t.maj)) / 36e5 : 0, lent = !t.termine && !t.souci && h > 24;
+      var cl = t.termine ? 'fini' : t.souci ? 'souci' : lent ? 'lent' : '';
+      var p = t.termine ? 100 : t.progression, col = t.termine ? 'var(--green)' : t.souci ? 'var(--red)' : lent ? 'var(--amber)' : 'var(--blue)';
+      var info = [TEL[t.telephone] || '', t.materiel === 'manque' ? '🔌 matériel manquant' : (t.materiel === 'ok' ? '🔌 matériel ok' : '')].filter(Boolean).join(' · ');
+      return '<div class="tuto ' + cl + '"><div><b>' + esc(t.nom) + '</b><small>' + esc(t.langue) + (info ? ' · ' + info : '') + '<br>Commencé ' + ago(t.debut) + '</small></div>' +
+        '<div class="pr"><div class="et">' + (t.termine ? '✅ Tutoriel terminé' : esc(t.libelle || '—')) + ' <small>· ' + ago(t.maj) + '</small></div>' +
+        '<div class="p"><div class="bar"><i style="width:' + p + '%;background:' + col + '"></i></div><b style="color:' + col + '">' + p + ' %</b></div>' +
+        (t.souci ? '<div class="al">⚠️ Souci signalé : ' + esc(t.souciTexte || t.libelle) + '</div>' : lent ? '<div class="al" style="color:var(--amber)">⏳ Rien depuis ' + Math.floor(h) + ' h</div>' : '') + '</div>' +
+        '<div class="act">' + (t.chauffeurId ? '<button class="btn" data-tu="' + t.chauffeurId + '" data-nom="' + esc(t.nom) + '">' + (t.termine ? '↺ Recommencer' : '↻ Relancer') + '</button>' : '') + '</div></div>';
+    }).join('') : '<div class="hint">Aucun tutoriel lancé pour l’instant.</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('#tuList button[data-tu]'), function(b){ b.onclick = function(){
+      if (!confirm('Renvoyer un message WhatsApp à ' + b.dataset.nom + ' pour reprendre le tutoriel ?')) return;
+      b.disabled = true;
+      tutoCall({ a:'relancer', id: b.dataset.tu }).then(function(d){ if (!d.ok) throw new Error(d.erreur || 'erreur');
+        toast(d.reprise ? 'Relancé : il reprend où il s’était arrêté' : 'Tutoriel relancé depuis le début'); chargerTutos(); })
+        .catch(function(e){ b.disabled = false; toast('Échec : ' + e.message); }); }; });
+  }
+  function lancerTuto(){
+    var sel = $('tuCh'), id = sel.value; if (!id) return toast('Choisis d’abord un chauffeur');
+    var nom = sel.options[sel.selectedIndex].text;
+    if (!confirm('Envoyer le tutoriel WhatsApp à ' + nom + ' ?')) return;
+    $('tuGo').disabled = true;
+    tutoCall({ a:'lancer', id: id }).then(function(d){ $('tuGo').disabled = false; if (!d.ok) throw new Error(d.erreur || 'erreur');
+      toast('Tutoriel envoyé à ' + d.nom); sel.value = ''; chargerTutos(); })
+      .catch(function(e){ $('tuGo').disabled = false; toast('Échec : ' + e.message); });
   }
 
   // ---- Adresses à plainte ----
