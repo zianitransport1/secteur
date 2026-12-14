@@ -176,8 +176,8 @@
       '<div class="tools"><div class="seg" id="seg"></div><select id="st"></select><input id="q" type="search" placeholder="Chercher un secteur ou un chauffeur"></div>' +
       '<div class="list" id="list"></div>' +
       '<details class="libres" id="libresBox"><summary id="libresT"></summary><div class="hint" id="libresH"></div><div id="libres"></div></details>' +
-      '<h2>Tutoriels des nouveaux chauffeurs</h2><div class="hint">Lance le tutoriel WhatsApp pour un nouveau chauffeur, puis suis où il en est. En rouge : il a appuyé sur « J’ai un souci ». En orange : rien depuis plus de 24 h. « Relancer » lui renvoie un message pour reprendre là où il s’est arrêté.</div>' +
-      '<div class="tools"><select id="tuCh"><option value="">Choisir un chauffeur…</option></select><button class="btn blue" id="tuGo">📲 Lancer le tutoriel</button></div><div id="tuList"><div class="hint">Chargement…</div></div>' +
+      '<h2>Tutoriels des nouveaux chauffeurs</h2><div class="hint">Active le tutoriel pour un nouveau chauffeur : le bot WhatsApp l’aide à installer et connecter les applis, puis le tutoriel complet s’affiche dans son appli Ziani Transport. Suis ici où il en est. En rouge : il a appuyé sur « J’ai un souci ». En orange : rien depuis plus de 24 h. « Relancer » lui renvoie un message pour reprendre là où il s’est arrêté.</div>' +
+      '<div class="tools"><select id="tuCh"><option value="">Choisir un chauffeur…</option></select><button class="btn blue" id="tuGo">📲 Activer le tutoriel</button></div><div id="tuList"><div class="hint">Chargement…</div></div>' +
       '<h2>Bonus de couverture</h2><div class="hint">Activé = bonus de 15 % à 98 %, visible seulement par ce chauffeur (« Bonus de 15 % gagné » quand il clôture à 98 % ou plus) et compté sur sa fiche de paie. Non activé = le chauffeur ne voit jamais de bonus. Dans l’appli, tout le monde voit qu’un secteur est payé à partir de 98 %.</div>' +
       '<div class="drivers" id="drivers"></div>' +
       '<h2>Adresses à plainte</h2><div class="hint">Importe la capture d’écran du tableau de plaintes envoyée par un coach : les adresses s’ajoutent dans l’appli des chauffeurs (📸 photo une seule fois, puis ⚠️ rappel à chaque passage, alerte à 50 m).</div>' +
@@ -309,15 +309,23 @@
       var h = t.maj ? (Date.now() - Date.parse(t.maj)) / 36e5 : 0, lent = !t.termine && !t.souci && h > 24;
       var cl = t.termine ? 'fini' : t.souci ? 'souci' : lent ? 'lent' : '';
       var p = t.termine ? 100 : t.progression, col = t.termine ? 'var(--green)' : t.souci ? 'var(--red)' : lent ? 'var(--amber)' : 'var(--blue)';
-      var info = [TEL[t.telephone] || '', t.materiel === 'manque' ? '🔌 matériel manquant' : (t.materiel === 'ok' ? '🔌 matériel ok' : '')].filter(Boolean).join(' · ');
+      var BOTE = ['bienvenue','tel','pda','mat','num','grp','app1','app2','cx1','cx2'], ou = t.termine ? '' : (BOTE.indexOf(t.etape) >= 0 ? '💬 Bot WhatsApp' : '📲 Dans l’appli');
+      if (!t.actif && !t.termine) ou = '⏹ Désactivé';
+      var info = [ou, TEL[t.telephone] || '', t.materiel === 'manque' ? '🔌 matériel manquant' : (t.materiel === 'ok' ? '🔌 matériel ok' : '')].filter(Boolean).join(' · ');
       return '<div class="tuto ' + cl + '"><div><b>' + esc(t.nom) + '</b><small>' + esc(t.langue) + (info ? ' · ' + info : '') + '<br>Commencé ' + ago(t.debut) + '</small></div>' +
         '<div class="pr"><div class="et">' + (t.termine ? '✅ Tutoriel terminé' : esc(t.libelle || '—')) + ' <small>· ' + ago(t.maj) + '</small></div>' +
         '<div class="p"><div class="bar"><i style="width:' + p + '%;background:' + col + '"></i></div><b style="color:' + col + '">' + p + ' %</b></div>' +
         (t.souci ? '<div class="al">⚠️ Souci signalé : ' + esc(t.souciTexte || t.libelle) + '</div>' : lent ? '<div class="al" style="color:var(--amber)">⏳ Rien depuis ' + Math.floor(h) + ' h</div>' : '') + '</div>' +
-        '<div class="act">' + (t.chauffeurId ? '<button class="btn" data-tu="' + t.chauffeurId + '" data-nom="' + esc(t.nom) + '">' + (t.termine ? '↺ Recommencer' : '↻ Relancer') + '</button>' : '') + '</div></div>';
+        '<div class="act">' + (t.chauffeurId ? '<button class="btn" data-tu="' + t.chauffeurId + '" data-nom="' + esc(t.nom) + '">' + (t.termine ? '↺ Recommencer' : '↻ Relancer') + '</button>' +
+          (t.actif && !t.termine ? '<button class="btn" style="margin-top:6px" data-off="' + t.chauffeurId + '" data-nom="' + esc(t.nom) + '">⏹ Désactiver</button>' : '') : '') + '</div></div>';
     }).join('') : '<div class="hint">Aucun tutoriel lancé pour l’instant.</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('#tuList button[data-off]'), function(b){ b.onclick = function(){
+      if (!confirm('Désactiver le tutoriel pour ' + b.dataset.nom + ' ? Il ne s’affichera plus dans son appli.')) return;
+      b.disabled = true;
+      tutoCall({ a:'desactiver', id: b.dataset.off }).then(function(d){ if (!d.ok) throw new Error(d.erreur || 'erreur'); toast('Tutoriel désactivé'); chargerTutos(); })
+        .catch(function(e){ b.disabled = false; toast('Échec : ' + e.message); }); }; });
     Array.prototype.forEach.call(document.querySelectorAll('#tuList button[data-tu]'), function(b){ b.onclick = function(){
-      if (!confirm('Renvoyer un message WhatsApp à ' + b.dataset.nom + ' pour reprendre le tutoriel ?')) return;
+      if (!confirm('Renvoyer un message WhatsApp à ' + b.dataset.nom + ' pour reprendre le tutoriel (et le réactiver) ?')) return;
       b.disabled = true;
       tutoCall({ a:'relancer', id: b.dataset.tu }).then(function(d){ if (!d.ok) throw new Error(d.erreur || 'erreur');
         toast(d.reprise ? 'Relancé : il reprend où il s’était arrêté' : 'Tutoriel relancé depuis le début'); chargerTutos(); })
@@ -326,10 +334,10 @@
   function lancerTuto(){
     var sel = $('tuCh'), id = sel.value; if (!id) return toast('Choisis d’abord un chauffeur');
     var nom = sel.options[sel.selectedIndex].text;
-    if (!confirm('Envoyer le tutoriel WhatsApp à ' + nom + ' ?')) return;
+    if (!confirm('Activer le tutoriel pour ' + nom + ' ? Il reçoit le mini-guide sur WhatsApp, puis le tutoriel s’affiche dans son appli.')) return;
     $('tuGo').disabled = true;
     tutoCall({ a:'lancer', id: id }).then(function(d){ $('tuGo').disabled = false; if (!d.ok) throw new Error(d.erreur || 'erreur');
-      toast('Tutoriel envoyé à ' + d.nom); sel.value = ''; chargerTutos(); })
+      toast('Tutoriel activé pour ' + d.nom); sel.value = ''; chargerTutos(); })
       .catch(function(e){ $('tuGo').disabled = false; toast('Échec : ' + e.message); });
   }
 

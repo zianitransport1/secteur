@@ -148,6 +148,21 @@
   .modal .bt{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:800;margin-top:10px}
   .modal .bt.g{background:var(--green);color:#fff} .modal .bt.k{background:#f1f5f9;color:var(--ink)}
   .leaflet-control-attribution{font-size:9px}
+  /* ---- Tutoriel nouveau chauffeur ---- */
+  .tuto{position:fixed;left:0;right:0;bottom:0;z-index:880;background:#fff;color:var(--ink);border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(15,23,42,.35);display:none;flex-direction:column;max-height:62vh;border-top:4px solid var(--brand)}
+  .tuto.on{display:flex}
+  .tuto .tbar{display:flex;align-items:center;gap:10px;padding:12px 16px 6px}
+  .tuto .tbar b{font-size:15px;flex:1}
+  .tuto .tbar span{font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums}
+  .tuto .tbar button{border:0;background:#f1f5f9;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700;color:var(--ink)}
+  .tuto .tprog{height:5px;background:#e2e8f0;margin:0 16px;border-radius:9px;overflow:hidden}.tuto .tprog i{display:block;height:100%;background:var(--brand);width:0}
+  .tuto .tbody{overflow-y:auto;padding:12px 16px calc(14px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+  .tuto .tutx{font-size:16px;line-height:1.45}
+  .tuto .tuimg{display:block;width:100%;max-height:46vh;object-fit:contain;border-radius:12px;margin-top:12px;background:#0f172a}
+  .tuto .tb{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:800;margin-top:10px}
+  .tuto .tb.g{background:var(--green);color:#fff}.tuto .tb.b{background:var(--brand);color:#fff}.tuto .tb.k{background:#f1f5f9;color:var(--ink)}
+  .tupill{position:fixed;left:12px;bottom:calc(130px + env(safe-area-inset-bottom));z-index:880;border:0;border-radius:999px;padding:12px 16px;font-size:15px;font-weight:800;background:var(--brand);color:#fff;box-shadow:0 8px 24px rgba(56,182,255,.5);display:none}
+  .tupill.on{display:block}
   .msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:900;background:var(--bg);color:#fff;text-align:center;padding:30px;font-size:16px}
   .msg.on{display:flex}
   .msg button{border:0;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:700;background:#fff;color:var(--ink)}
@@ -240,6 +255,8 @@
   <div class="ctrl"><button class="go pause" id="pause" hidden>⏸ Pause</button><button class="go" id="go">▶ Démarrer ma tournée</button></div>
 </div>
 
+<div class="tuto" id="tuto"><div class="tbar"><b>📘 Tutoriel</b><span id="tuPct"></span><button id="tuMin">▾ Réduire</button></div><div class="tprog"><i id="tuBar"></i></div><div class="tbody" id="tuBody"></div></div>
+<button class="tupill" id="tuPill">📘 Tutoriel</button>
 <div class="msg" id="msg"></div>
 <div class="modal" id="cloture"><div class="box">
   <h4>Clôturer le secteur ?</h4>
@@ -320,7 +337,8 @@
     var ids = [];
     data.secteurs.forEach(function(s){ noms.push(s.nom); if (s.bon) noms.push(s.bon); if (s.num) nums.push(s.num); ids.push(s.id); });
     plus({ a:'plaintes', noms: noms, nums: nums, ids: ids }).then(function(d){
-      extra = { plaintes: d.plaintes || [], depots: d.depots || {}, coachs: d.coachs || {} }; ls('extra', extra);
+      extra = { plaintes: d.plaintes || [], depots: d.depots || {}, coachs: d.coachs || {}, magazines: d.magazines || {} }; ls('extra', extra);
+      if (tu && tu.actif) tuRender();
       if ($('home').classList.contains('on')) renderHome();
       if ($('qr').classList.contains('on') && cur) fillQrExtra(cur);
       if (map && sectorLoaded) drawPlaintes();
@@ -604,7 +622,7 @@
   }
   function loadHome(){
     msg('<div class="spin"></div>Chargement de tes secteurs…');
-    api({ a:'init' }).then(function(d){ data = d; ls('init', d); hideMsg(); renderHome(); show('home'); flushPend(); refreshEtats(); autoResume(); loadExtra(); })
+    api({ a:'init' }).then(function(d){ data = d; ls('init', d); hideMsg(); renderHome(); show('home'); flushPend(); refreshEtats(); autoResume(); loadExtra(); tuVerifier(); })
       .catch(function(e){
         if (e.message === 'lien') {
           if (NATIVE) return msg('Ce lien n’est pas valide.<br>Demande ton lien à ton responsable.', 'Saisir un autre lien', askKey);
@@ -646,7 +664,7 @@
     show('qr'); $('qr').scrollTop = 0;
   }
   $('qrBack').onclick = function(){ if (map && cur && sectorLoaded === cur.id) show('mapScreen'); else { renderHome(); show('home'); } };
-  $('qOk').onclick = function(){ ls('scan_' + wk() + '_' + cur.id, Date.now()); openMap(cur); };
+  $('qOk').onclick = function(){ ls('scan_' + wk() + '_' + cur.id, Date.now()); openMap(cur); tuFait('qr'); };
 
   // ================= 3. Carte + suivi =================
   var map = null, gSector, gStreets, gTrace, gMe, sectorLoaded = null;
@@ -996,6 +1014,7 @@
     return sendSuivi({ a:'prog', s: cur.id, nom: cur.nom, pct: pct, etat: etat }, sur);
   }
   function start(){
+    setTimeout(function(){ tuFait('go'); }, 400);
     tStart();
     sendProg('en cours');
     if (BG) {
@@ -1094,6 +1113,215 @@
   window.addEventListener('online', function(){ flush(true); flushPend(); });
   setInterval(function(){ flushPend(); if ($('home').classList.contains('on')) refreshEtats(); }, 60000);
   setCtrl('idle');
+
+  // ================= Tutoriel nouveau chauffeur (activé par l'admin) =================
+  // Même parcours que le bot WhatsApp, à partir de « Ta semaine » : dépôt, palette, packs, suppléments, QR, démarrage,
+  // heure de début (photo vérifiée), livraison, plaintes, clôture, photo au bot, transfert au groupe.
+  var TUTO = 'https://ziani1.app.n8n.cloud/webhook/tutoriel-appli';
+  var TU_ETI = 'https://ziani1.app.n8n.cloud/webhook/tuto-etiquette';
+  var TU_DEB = 'https://raw.githubusercontent.com/zianitransport1/secteur/main/media/tuto-heure-debut-';
+  var TU_GROUPE = 'https://chat.whatsapp.com/CVP2u4aVUp73jaRhrJ55T9';
+  var TU_BOUCLE = ['dep', 'eti', 'pak', 'sup', 'ran', 'tou', 'qr', 'go', 'deb', 'debp', 'liv', 'pla', 'pau', 'clo', 'pho', 'tra'];
+  var TU_LIB = { sem: 'Sa semaine', dep: 'Aller au dépôt', eti: 'Trouver la palette', pak: 'Compter les packs', sup: 'Suppléments', ran: 'Charger la voiture',
+    tou: 'Aller sur le secteur', qr: 'Scanner le QR', go: 'Démarrer', deb: 'Heure de début', debp: 'Photo de l\'heure de début', liv: 'Règles de livraison',
+    pla: 'Adresses à plainte', pau: 'Pendant la tournée', clo: 'Clôturer', pho: 'Photo du PDA', tra: 'Transférer au groupe', fin: 'Terminé' };
+  var tu = null, tuE = 'sem', tuN = 0, tuMini = false;
+  function tuCall(body){
+    body.k = key;
+    return fetch(TUTO, { method:'POST', headers:{ 'Content-Type':'text/plain' }, body: JSON.stringify(body), cache:'no-store' })
+      .then(function(r){ if (!r.ok) throw new Error('serveur'); return r.json(); });
+  }
+  function TL(fr, nl){ return tu && tu.langue === 'NL' ? nl : fr; }
+  // texte façon WhatsApp : *gras*, retours à la ligne
+  function tuFmt(t){ return esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
+  function tuSecteurs(){
+    var mags = getExtra().magazines || {};
+    return ((data && data.secteurs) || []).map(function(s){ return { s: s, nom: s.nom, boites: s.boites || 0, code: s.code || '', depot: depotDe(s), mags: (s.num && mags[s.num]) || [] }; })
+      .sort(function(x, y){ return (x.depot || 'zzz').localeCompare(y.depot || 'zzz') || x.nom.localeCompare(y.nom); });
+  }
+  function tuAppareil(){ var t = tu && tu.telephone; return t === 'iphone' ? TL('le PDA', 'de PDA') : (t === 'deux' ? TL('ton Android', 'je Android') : TL('ton téléphone', 'je telefoon')); }
+  function tuSuite(e, n, ss){
+    var s = ss[n], auDepot = ss.filter(function(x){ return x.depot === s.depot; });
+    var aSup = auDepot.some(function(x){ return x.mags && x.mags.length; });
+    var o = { dep: 'eti', eti: 'pak', pak: aSup ? 'sup' : 'ran', sup: 'ran', ran: 'tou', tou: 'qr', qr: 'go', go: 'deb', deb: 'debp', debp: n === 0 ? 'liv' : 'pau', liv: 'pla', pla: 'pau', pau: 'clo', clo: 'pho', pho: 'tra' };
+    if (e === 'sem') return ['dep', 0];
+    if (e === 'tra') { if (n + 1 >= ss.length) return ['fin', 0]; return [ss[n + 1].depot !== s.depot ? 'dep' : 'tou', n + 1]; }
+    return [o[e], n];
+  }
+  function tuProg(e, n, nS){
+    if (e === 'fin') return 100;
+    if (e === 'sem') return 36;
+    var i = TU_BOUCLE.indexOf(e); if (i < 0) return 36;
+    return Math.min(99, Math.round(40 + 60 * (n + i / TU_BOUCLE.length) / Math.max(nS, 1)));
+  }
+  function tuEnvoyer(extraBody){
+    var ss = tuSecteurs(), s = ss[tuN];
+    var b = { a: 'avance', etape: TU_BOUCLE.indexOf(tuE) >= 0 ? tuE + '_' + tuN : tuE, libelle: (TU_LIB[tuE] || tuE) + (s && TU_BOUCLE.indexOf(tuE) >= 0 ? ' — ' + s.nom : ''),
+      progression: tuProg(tuE, tuN, ss.length), termine: tuE === 'fin' };
+    for (var x in (extraBody || {})) b[x] = extraBody[x];
+    tuCall(b).catch(function(){});
+  }
+  function tuAller(e, n){ tuE = e; tuN = n || 0; ls('tuto', { e: tuE, n: tuN }); tuMini = false; tuRender(); tuEnvoyer(); }
+  // le chauffeur a fait l'action dans l'appli : on avance tout seul (ex. « J'ai bien scanné », « Démarrer »)
+  function tuFait(etape){
+    if (!tu || !tu.actif || tuE !== etape) return;
+    var ss = tuSecteurs(); if (!ss[tuN] || !cur || ss[tuN].s.id !== cur.id) return;
+    var nx = tuSuite(tuE, tuN, ss); tuAller(nx[0], nx[1]);
+  }
+  function tuSouci(){
+    var ss = tuSecteurs(), s = ss[tuN];
+    tuEnvoyer({ souci: true, souciTexte: (TU_LIB[tuE] || tuE) + (s && TU_BOUCLE.indexOf(tuE) >= 0 ? ' — ' + s.nom : '') });
+    tuPanneau(TL('📞 Pas de souci, ton responsable est prévenu et va te contacter.\n\nQuand c\'est réglé, appuie sur le bouton pour reprendre.',
+      '📞 Geen probleem, je verantwoordelijke is verwittigd en neemt contact met je op.\n\nAls het opgelost is, druk op de knop om verder te gaan.'), null,
+      [[TL('🔁 Reprendre', '🔁 Verder'), 'g', function(){ tuAller(tuE, tuN); }]]);
+  }
+  function tuPhoto(){
+    var ss = tuSecteurs(), s = ss[tuN];
+    prendrePhoto().then(function(du){
+      tuPanneau(TL('⏳ Je vérifie ta photo…', '⏳ Ik controleer je foto…'), null, []);
+      return tuCall({ a: 'photo', image: du, secteur: s ? s.nom : '' });
+    }).then(function(r){
+      if (r && r.ok && r.heure) {
+        var h = String(r.heure).split(':'), lis = h.length >= 2 ? (+h[0]) + ' h ' + h[1] : r.heure;
+        var nx = tuSuite('debp', tuN, ss);
+        tuPanneau(TL('✅ *C\'est bon, je vois bien l\'heure de début* : tu as commencé à *' + lis + '*.\n\nTu peux continuer !',
+          '✅ *In orde, ik zie het startuur goed*: je bent begonnen om *' + lis.replace(' h ', ':') + '*.\n\nJe kan verder!'), null,
+          [[TL('▶️ Continuer', '▶️ Verder'), 'g', function(){ tuAller(nx[0], nx[1]); }]]);
+      } else {
+        tuPanneau(TL('❌ *Je ne vois pas l\'heure de début* sur ta photo.\n\n1️⃣ Ouvre *Scan2Go*.\n2️⃣ Vérifie que la mission est bien *démarrée* (code du secteur scanné ou tapé).\n3️⃣ Reprends une photo *bien nette* de l\'écran.\n\n⚠️ Sans heure de début, rien n\'est enregistré chez BD Media et le secteur ne sera pas payé.',
+          '❌ *Ik zie het startuur niet* op je foto.\n\n1️⃣ Open *Scan2Go*.\n2️⃣ Controleer of de missie wel *gestart* is (code van de sector gescand of getypt).\n3️⃣ Neem opnieuw een *scherpe* foto van het scherm.\n\n⚠️ Zonder startuur wordt er niets geregistreerd bij BD Media en wordt de sector niet betaald.'), null,
+          [[TL('📸 Reprendre une photo', '📸 Nieuwe foto'), 'g', tuPhoto], [TL('❓ J\'ai un souci', '❓ Probleem'), 'k', tuSouci]]);
+      }
+    }).catch(function(e){
+      if (annule(e)) return tuRender();
+      tuPanneau(TL('📶 La photo n\'a pas pu être envoyée (connexion). Réessaie.', '📶 De foto kon niet verstuurd worden (verbinding). Probeer opnieuw.'), null,
+        [[TL('📸 Réessayer', '📸 Opnieuw'), 'g', tuPhoto], [TL('❓ J\'ai un souci', '❓ Probleem'), 'k', tuSouci]]);
+    });
+  }
+  // panneau du tutoriel : texte, image éventuelle, boutons [libellé, couleur, action]
+  function tuPanneau(texte, img, boutons){
+    var p = $('tuto'); if (!p) return;
+    var ss = tuSecteurs();
+    $('tuPct').textContent = tuProg(tuE, tuN, ss.length) + ' %';
+    $('tuBar').style.width = tuProg(tuE, tuN, ss.length) + '%';
+    var h = '<div class="tutx">' + tuFmt(texte) + '</div>' + (img ? '<img class="tuimg" alt="">' : '') + '<div class="tubt"></div>';
+    $('tuBody').innerHTML = h;
+    if (img) $('tuBody').querySelector('.tuimg').src = img;
+    var bx = $('tuBody').querySelector('.tubt');
+    boutons.forEach(function(b){ var e = document.createElement('button'); e.className = 'tb ' + b[1]; e.textContent = b[0]; e.onclick = b[2]; bx.appendChild(e); });
+    $('tuBody').scrollTop = 0;
+    p.classList.toggle('on', !tuMini); $('tuPill').classList.toggle('on', tuMini);
+    $('tuPill').textContent = '📘 ' + TL('Tutoriel', 'Tutorial') + ' · ' + tuProg(tuE, tuN, ss.length) + ' %';
+  }
+  function tuReduire(){ tuMini = true; $('tuto').classList.remove('on'); $('tuPill').classList.add('on'); }
+  function tuOuvrir(){ tuMini = false; $('tuPill').classList.remove('on'); $('tuto').classList.add('on'); }
+  // action dans l'appli : on réduit le tutoriel pour laisser voir l'écran
+  function tuAgir(fn){ return function(){ tuReduire(); fn(); }; }
+  function tuRender(){
+    if (!tu || !tu.actif) return;
+    var ss = tuSecteurs(), e = tuE, n = tuN, S = [TL('❓ J\'ai un souci', '❓ Probleem'), 'k', tuSouci];
+    if (e !== 'sem' && e !== 'fin' && !ss[n]) { e = tuE = 'sem'; n = tuN = 0; }
+    var s = ss[n], nx = s ? tuSuite(e, n, ss) : ['dep', 0];
+    var suivant = function(lib){ return [lib, 'g', function(){ tuAller(nx[0], nx[1]); }]; };
+    if (e === 'sem') {
+      if (!ss.length) return tuPanneau(TL('📋 *Ta semaine*\n\nTu n\'as pas encore de secteur cette semaine. Ton responsable va t\'en donner.\n\nQuand il te le dit, appuie sur « Voir mes secteurs ».',
+        '📋 *Jouw week*\n\nJe hebt deze week nog geen sector. Je verantwoordelijke geeft je er een.\n\nAls hij het zegt, druk op « Mijn sectoren ».'), null,
+        [[TL('🔄 Voir mes secteurs', '🔄 Mijn sectoren'), 'g', function(){ loadHome(); }], S]);
+      var lignes = ss.map(function(x, i){ return (i + 1) + '️⃣ *' + x.nom + '* — ' + (x.boites ? x.boites + TL(' boîtes', ' bussen') + (x.depot ? ' — ' + x.depot : '') : TL('⏳ bon pas encore reçu', '⏳ bon nog niet ontvangen')); }).join('\n');
+      var sansBon = ss.filter(function(x){ return !x.boites; }).map(function(x){ return x.nom; });
+      var sup = ss.filter(function(x){ return x.mags.length; }).map(function(x){ return '• ' + x.nom + ' : ' + x.mags.map(function(m){ return m.nom + (m.qte ? ' ×' + m.qte : ''); }).join(', '); }).join('\n');
+      return tuPanneau(TL('👋 *Bienvenue ' + (tu.prenom || '') + ' !* Je t\'accompagne pas à pas pour ta première semaine.\n\n📋 *Ta semaine* : tu as *' + ss.length + (ss.length > 1 ? ' secteurs' : ' secteur') + '*\n\n' + lignes +
+        (sup ? '\n\n⚠️ *Suppléments à livrer aussi* :\n' + sup : '') + (sansBon.length ? '\n\n⏳ Pour *' + sansBon.join(', ') + '*, le bon BD Media n\'est pas encore arrivé : le nombre de boîtes, le dépôt et le code seront connus dès qu\'il arrive.' : '') +
+        '\n\n📅 Le stock est au dépôt dès le *vendredi*. Tout doit être livré avant *mardi 23 h 59*.\n\nOn y va ensemble, secteur par secteur 👇',
+        '👋 *Welkom ' + (tu.prenom || '') + '!* Ik begeleid je stap voor stap tijdens je eerste week.\n\n📋 *Jouw week*: je hebt *' + ss.length + (ss.length > 1 ? ' sectoren' : ' sector') + '*\n\n' + lignes +
+        (sup ? '\n\n⚠️ *Extra\'s die ook geleverd moeten worden*:\n' + sup : '') + (sansBon.length ? '\n\n⏳ Voor *' + sansBon.join(', ') + '* is de bon van BD Media nog niet binnen: het aantal bussen, het depot en de code zijn gekend zodra hij er is.' : '') +
+        '\n\n📅 De stock ligt in het depot vanaf *vrijdag*. Alles moet geleverd zijn vóór *dinsdag 23.59 u*.\n\nWe doen het samen, sector per sector 👇'), null,
+        [[TL('▶️ C\'est parti', '▶️ Daar gaan we'), 'g', function(){ tuAller('dep', 0); }], S]);
+    }
+    if (e === 'fin') return tuPanneau(TL('🎉 *Bravo ' + (tu.prenom || '') + ', ta semaine est terminée !*\n\n💶 La paie se fait toutes les 2 semaines.\n🔁 Chaque semaine c\'est pareil : dépôt → palette + suppléments → secteur → QR → tournée → heure de début → clôture → photo au bot → transfert au groupe.\n❓ Une question ? Contacte ton responsable.\n\nBonne route 💪',
+      '🎉 *Proficiat ' + (tu.prenom || '') + ', je week is klaar!*\n\n💶 Er wordt om de 2 weken betaald.\n🔁 Elke week hetzelfde: depot → palet + extra\'s → sector → QR → ronde → startuur → afsluiten → foto naar de bot → doorsturen naar de groep.\n❓ Vragen? Neem contact op met je verantwoordelijke.\n\nGoede rit 💪'), null,
+      [[TL('✅ Fermer le tutoriel', '✅ Tutorial sluiten'), 'g', function(){ tu.actif = false; $('tuto').classList.remove('on'); $('tuPill').classList.remove('on'); }]]);
+    var auDepot = ss.filter(function(x){ return x.depot === s.depot; });
+    var noms = auDepot.map(function(x){ return '*' + x.nom + '*'; }).join(TL(' et ', ' en '));
+    var ouvrirSecteur = [TL('📍 Ouvrir ' + s.nom, '📍 ' + s.nom + ' openen'), 'b', tuAgir(function(){ openQr(s.s); })];
+    if (e === 'dep') return tuPanneau(TL('🏭 *Va au dépôt' + (s.depot ? ' : ' + s.depot.replace(/^Depot\s*/i, '') : '') + '*\n\nIci tu vas charger : ' + noms + '.' + (s.depot ? '' : '\n\n⏳ Le dépôt sera connu quand le bon BD Media arrive. Demande à ton responsable si tu ne sais pas où aller.') +
+      '\n\n1️⃣ Ouvre le secteur *' + s.nom + '* (bouton ci-dessous).\n2️⃣ Appuie sur « 🏭 Aller au dépôt » : le GPS t\'y emmène.\n\nAppuie sur « Je suis au dépôt » quand tu es arrivé.',
+      '🏭 *Ga naar het depot' + (s.depot ? ': ' + s.depot.replace(/^Depot\s*/i, '') : '') + '*\n\nHier laad je: ' + noms + '.' + (s.depot ? '' : '\n\n⏳ Het depot is gekend zodra de bon van BD Media binnen is. Vraag het aan je verantwoordelijke als je niet weet waar je moet zijn.') +
+      '\n\n1️⃣ Open de sector *' + s.nom + '* (knop hieronder).\n2️⃣ Druk op « 🏭 Aller au dépôt »: de gps brengt je erheen.\n\nDruk op « In het depot » als je er bent.'), null,
+      [suivant(TL('📍 Je suis au dépôt', '📍 In het depot')), s.depot ? [TL('🏭 Aller au dépôt', '🏭 Naar het depot'), 'b', tuAgir(function(){ allerDepot(s.s); })] : ouvrirSecteur, S]);
+    if (e === 'eti') return tuPanneau(TL('🔎 *Trouve ta palette*\n\nChaque pack de pubs a une *étiquette blanche* comme sur la photo. Lis-la de haut en bas :\n\n📍 *Depot* : le dépôt.\n\n🏘️ *La ligne en gros au milieu* : le *nom du secteur*. Cherche les packs où il est écrit ' + noms.toUpperCase() + '. C\'est *ça* qui dit que c\'est pour toi.\n\n👤 Le nom en dessous n\'est pas toujours le tien : ne regarde pas ce nom.\n\n📫 *Bussen* : le nombre de boîtes aux lettres.\n\n📅 *Week* : la semaine. Vérifie que c\'est la bonne.',
+      '🔎 *Zoek je palet*\n\nElk pak folders heeft een *wit etiket* zoals op de foto. Lees het van boven naar onder:\n\n📍 *Depot*: het depot.\n\n🏘️ *De grote regel in het midden*: de *naam van de sector*. Zoek de pakken waarop ' + noms.toUpperCase() + ' staat. *Daaraan* zie je dat het voor jou is.\n\n👤 De naam eronder is niet altijd de jouwe: kijk niet naar die naam.\n\n📫 *Bussen*: het aantal brievenbussen.\n\n📅 *Week*: de week. Controleer of het de juiste is.'), TU_ETI,
+      [suivant(TL('✅ J\'ai trouvé', '✅ Gevonden')), S]);
+    if (e === 'pak') {
+      var det = auDepot.map(function(x){ return '• *' + x.nom + '* : ' + (x.boites ? x.boites + TL(' boîtes', ' bussen') : TL('bon pas encore reçu', 'bon nog niet ontvangen')); }).join('\n');
+      return tuPanneau(TL('🔢 *Prends tous les packs*\n\nSur l\'étiquette, regarde *Bundelnr*.\nExemple : *8/17* veut dire « pack n° 8 sur *17* ».\n\n👉 Le chiffre après le « / » est le *nombre total de packs* du secteur. Tu dois tous les prendre : ni plus, ni moins.\n\nÀ charger ici :\n' + det,
+        '🔢 *Neem alle pakken*\n\nKijk op het etiket naar *Bundelnr*.\nVoorbeeld: *8/17* betekent « pak nr. 8 van *17* ».\n\n👉 Het getal na de « / » is het *totale aantal pakken* van de sector. Je neemt ze allemaal: niet meer, niet minder.\n\nHier te laden:\n' + det), null,
+        [suivant(TL('✅ Tous les packs', '✅ Alle pakken')), S]);
+    }
+    if (e === 'sup') {
+      var ds = auDepot.filter(function(x){ return x.mags.length; }).map(function(x){ return '• *' + x.nom + '* : ' + x.mags.map(function(m){ return m.nom + (m.qte ? ' ×' + m.qte : ''); }).join(', '); }).join('\n');
+      return tuPanneau(TL('⚠️ *Suppléments : ne les oublie pas !*\n\nCette semaine, il y a des magazines *en plus*, posés *à côté de la palette* (pas dessus) :\n\n' + ds + '\n\nIls doivent être livrés *avec* les pubs. Si tu les oublies, le secteur n\'est *pas payé*.',
+        '⚠️ *Extra\'s: vergeet ze niet!*\n\nDeze week zijn er *extra* magazines, *naast het palet* gezet (niet erop):\n\n' + ds + '\n\nZe moeten *samen met* de folders geleverd worden. Vergeet je ze, dan wordt de sector *niet betaald*.'), null,
+        [suivant(TL('✅ Je les ai pris', '✅ Meegenomen')), S]);
+    }
+    if (e === 'ran') return tuPanneau(TL('🚗 *Charge ta voiture*\n\n' + (auDepot.length > 1 ? 'Range chaque secteur *à part* (' + noms + ') pour ne pas les mélanger.\n\n' : '') + 'Vérifie une dernière fois :\n✅ tous les packs (le bon nombre)\n✅ les suppléments s\'il y en a\n\nC\'est bon ? Direction le secteur !',
+      '🚗 *Laad je auto*\n\n' + (auDepot.length > 1 ? 'Leg elke sector *apart* (' + noms + ') zodat je ze niet mengt.\n\n' : '') + 'Controleer nog één keer:\n✅ alle pakken (het juiste aantal)\n✅ de extra\'s als er zijn\n\nOké? Op naar de sector!'), null,
+      [suivant(TL('✅ Tout est chargé', '✅ Alles geladen')), S]);
+    if (e === 'tou') return tuPanneau(TL('🧭 *Va sur le secteur ' + s.nom + '*\n\n1️⃣ Ouvre le secteur *' + s.nom + '*.\n2️⃣ Appuie sur « 🚗 Aller sur la tournée » : le GPS t\'emmène au début du secteur.\n\nAppuie sur « Je suis arrivé » quand tu y es.',
+      '🧭 *Ga naar de sector ' + s.nom + '*\n\n1️⃣ Open de sector *' + s.nom + '*.\n2️⃣ Druk op « 🚗 Aller sur la tournée »: de gps brengt je naar het begin van de sector.\n\nDruk op « Ik ben er » als je er bent.'), null,
+      [suivant(TL('📍 Je suis arrivé', '📍 Ik ben er')), [TL('🚗 Aller sur la tournée', '🚗 Naar de sector'), 'b', tuAgir(function(){ allerTournee(s.s); })], S]);
+    if (e === 'qr') {
+      var meme = tu.telephone === 'android';
+      return tuPanneau(TL('📷 *Scanne le code QR du secteur*\n\n1️⃣ Ouvre *' + s.nom + '* (bouton ci-dessous) : le code QR s\'affiche.\n2️⃣ Ouvre *Scan2Go* sur ' + tuAppareil() + '.\n3️⃣ ' + (meme ? 'Comme tout est sur le même téléphone, *tape le code à la main* dans Scan2Go' : 'Scanne le QR avec Scan2Go (ou tape le code à la main)') + (s.code ? ' : *' + s.code + '*' : ' (le code sera connu avec le bon BD Media)') + '.\n4️⃣ Reviens dans l\'appli et appuie sur « ✅ J\'ai bien scanné le code QR ».',
+        '📷 *Scan de QR-code van de sector*\n\n1️⃣ Open *' + s.nom + '* (knop hieronder): de QR-code verschijnt.\n2️⃣ Open *Scan2Go* op ' + tuAppareil() + '.\n3️⃣ ' + (meme ? 'Omdat alles op dezelfde telefoon staat, *typ je de code met de hand* in Scan2Go' : 'Scan de QR met Scan2Go (of typ de code met de hand)') + (s.code ? ': *' + s.code + '*' : ' (de code is gekend met de bon van BD Media)') + '.\n4️⃣ Ga terug naar de app en druk op « ✅ J\'ai bien scanné le code QR ».'), null,
+        [ouvrirSecteur, S]);
+    }
+    if (e === 'go') return tuPanneau(TL('🚀 *Démarre ta tournée*\n\n1️⃣ Sur la carte, appuie sur « ▶ Démarrer ma tournée ».\n2️⃣ Mets ' + tuAppareil() + ' (avec Scan2Go) *dans ta poche* pendant toute la tournée : il enregistre chaque boîte livrée.\n\n⚠️ En cas de fraude, le secteur n\'est pas payé.',
+      '🚀 *Start je ronde*\n\n1️⃣ Druk op de kaart op « ▶ Démarrer ma tournée ».\n2️⃣ Steek ' + tuAppareil() + ' (met Scan2Go) de hele ronde *in je zak*: hij registreert elke geleverde bus.\n\n⚠️ Bij fraude wordt de sector niet betaald.'), null,
+      [[TL('🗺️ Voir la carte', '🗺️ Kaart tonen'), 'g', tuAgir(function(){ openMap(s.s); })], S]);
+    if (e === 'deb') return tuPanneau(TL('⏱️ *Vérifie l\'heure de début*\n\nRegarde l\'écran de *Scan2Go* sur ' + tuAppareil() + '.\n\nTu dois voir *l\'heure de début* de ta mission, comme sur la photo (encadrée en bleu).\n\n👉 Si tu la vois, Scan2Go enregistre bien ta tournée.',
+      '⏱️ *Controleer het startuur*\n\nKijk naar het scherm van *Scan2Go* op ' + tuAppareil() + '.\n\nJe moet het *startuur* van je missie zien, zoals op de foto (blauw omkaderd).\n\n👉 Zie je het, dan registreert Scan2Go je ronde goed.'), TU_DEB + (tu.langue === 'NL' ? 'nl' : 'fr') + '.jpg',
+      [suivant(TL('👍 OK, je la vois', '👍 Oké, ik zie het')), S]);
+    if (e === 'debp') return tuPanneau(TL('📸 *Prends une photo de l\'écran de Scan2Go*\n\nC\'est *très important* : si ' + tuAppareil() + ' n\'est pas actif, *aucun scan n\'est enregistré chez BD Media*.\n\nChez eux, ton secteur sera à *0 %*, même s\'il est à 100 % sur Ziani Transport, et *le secteur ne sera pas payé*.\n\n👉 Prends en photo l\'écran où on voit l\'heure de début. Je vérifie tout de suite.',
+      '📸 *Neem een foto van het scherm van Scan2Go*\n\nDit is *heel belangrijk*: als ' + tuAppareil() + ' niet actief is, wordt *er niets gescand bij BD Media*.\n\nBij hen staat je sector dan op *0 %*, ook al staat hij op 100 % in Ziani Transport, en *wordt de sector niet betaald*.\n\n👉 Neem een foto van het scherm waarop het startuur staat. Ik controleer meteen.'), null,
+      [[TL('📸 Prendre la photo', '📸 Foto nemen'), 'g', tuPhoto], S]);
+    if (e === 'liv') return tuPanneau(TL('📬 *Comment livrer*\n\n✅ Livre ce qui est prévu pour ce secteur : la palette *et* les suppléments s\'il y en a.\n\n🚫 Ne mets *rien* dans les boîtes où il est écrit *« No pub »* (ou « Geen reclame »).\n\n🗺️ Sur la carte, les rues à livrer sont en couleur. Elles deviennent *vertes* quand tu y es passé.',
+      '📬 *Hoe leveren*\n\n✅ Lever wat voor deze sector voorzien is: het palet *en* de extra\'s als er zijn.\n\n🚫 Steek *niets* in de bussen met *« Geen reclame »* (of « No pub »).\n\n🗺️ Op de kaart staan de straten om te leveren in kleur. Ze worden *groen* als je er geweest bent.'), null,
+      [suivant(TL('👍 Compris', '👍 Begrepen')), S]);
+    if (e === 'pla') return tuPanneau(TL('⚠️ *Les adresses à plainte*\n\nCertaines maisons se sont plaintes. L\'appli *sonne* quand tu t\'approches d\'une de ces adresses.\n\nLà-bas :\n1️⃣ Livre normalement la boîte.\n2️⃣ Prends une *photo* : on doit voir le *numéro de la maison* et la pub *à moitié dans la boîte*.\n3️⃣ Appuie sur « 📸 Photo » pour l\'envoyer à ton coach.\n\nTu ne peux pas clôturer le secteur sans cette photo.',
+      '⚠️ *Adressen met klacht*\n\nSommige huizen hebben geklaagd. De app *rinkelt* als je zo\'n adres nadert.\n\nDaar:\n1️⃣ Lever de bus normaal.\n2️⃣ Neem een *foto*: we moeten het *huisnummer* zien en de folder *half in de bus*.\n3️⃣ Druk op « 📸 Photo » om ze naar je coach te sturen.\n\nZonder die foto kan je de sector niet afsluiten.'), null,
+      [suivant(TL('👍 Compris', '👍 Begrepen')), S]);
+    if (e === 'pau') return tuPanneau(TL('🛠️ *Pendant la tournée*\n\n🚧 Une rue impossible (travaux, rue fermée…) ? Appuie sur « 📣 Souci », avec une photo.\n\n⏸ Besoin d\'une pause ? Appuie sur « ⏸ Pause ».\n\n❌ Ne *ferme jamais* l\'appli pendant la tournée.\n\nQuand *toutes* les rues de *' + s.nom + '* sont vertes, appuie sur « J\'ai fini ».',
+      '🛠️ *Tijdens de ronde*\n\n🚧 Een straat onmogelijk (werken, afgesloten…)? Druk op « 📣 Souci », met een foto.\n\n⏸ Pauze nodig? Druk op « ⏸ Pause ».\n\n❌ Sluit de app *nooit* tijdens de ronde.\n\nAls *alle* straten van *' + s.nom + '* groen zijn, druk op « Ik ben klaar ».'), null,
+      [suivant(TL('🏁 J\'ai fini', '🏁 Ik ben klaar')), [TL('🗺️ Voir la carte', '🗺️ Kaart tonen'), 'b', tuAgir(function(){ openMap(s.s); })], S]);
+    if (e === 'clo') return tuPanneau(TL('🔒 *Clôture ' + s.nom + '*\n\n1️⃣ Regarde la carte : il ne doit plus rester de rue en couleur.\n2️⃣ Appuie sur « ■ Terminer », puis « Clôturer le secteur ».\n\n⚠️ Le secteur doit être fait à *98 % minimum*, sinon il n\'est *pas payé*. Une fois clôturé, seul ton responsable peut le rouvrir.',
+      '🔒 *Sluit ' + s.nom + ' af*\n\n1️⃣ Kijk op de kaart: er mag geen straat in kleur meer overblijven.\n2️⃣ Druk op « ■ Terminer » en dan op « Clôturer le secteur ».\n\n⚠️ De sector moet voor *minstens 98 %* gedaan zijn, anders wordt hij *niet betaald*. Eens afgesloten kan alleen je verantwoordelijke hem heropenen.'), null,
+      [suivant(TL('🔒 C\'est clôturé', '🔒 Afgesloten')), [TL('🗺️ Voir la carte', '🗺️ Kaart tonen'), 'b', tuAgir(function(){ openMap(s.s); })], S]);
+    if (e === 'pho') return tuPanneau(TL('📸 *Déclare ta prestation*\n\n1️⃣ Prends en photo l\'écran de *Scan2Go* sur ' + tuAppareil() + ' (on doit bien voir le secteur et la semaine).\n2️⃣ Envoie la photo au *bot WhatsApp* (bouton ci-dessous).\n3️⃣ Le bot te demande de confirmer le secteur : appuie sur le bon bouton.\n\nQuand le bot t\'a répondu que c\'est enregistré, reviens ici.',
+      '📸 *Geef je prestatie door*\n\n1️⃣ Neem een foto van het scherm van *Scan2Go* op ' + tuAppareil() + ' (sector en week goed zichtbaar).\n2️⃣ Stuur de foto naar de *WhatsApp-bot* (knop hieronder).\n3️⃣ De bot vraagt je de sector te bevestigen: druk op de juiste knop.\n\nAls de bot geantwoord heeft dat het bewaard is, kom terug.'), null,
+      [suivant(TL('✅ C\'est enregistré', '✅ Bewaard')), [TL('💬 Ouvrir le bot WhatsApp', '💬 WhatsApp-bot openen'), 'b', function(){ ouvrir('https://wa.me/' + BOT_WA); }], S]);
+    if (e === 'tra') {
+      var reste = ss.length - n - 1;
+      return tuPanneau(TL('📤 *Transfère la confirmation dans le groupe*\n\n1️⃣ Dans WhatsApp, appuie longtemps sur la confirmation du bot.\n2️⃣ Appuie sur « Transférer » ↪️.\n3️⃣ Choisis le *groupe de l\'équipe* et envoie.\n\n⚠️ Tout le monde le fait : beaucoup l\'oublient, pas toi !' + (reste ? '\n\nEnsuite, il te reste ' + reste + (reste > 1 ? ' secteurs' : ' secteur') + ' : *' + ss[n + 1].nom + '*' + (reste > 1 ? '…' : '') : ''),
+        '📤 *Stuur de bevestiging door in de groep*\n\n1️⃣ Druk in WhatsApp lang op de bevestiging van de bot.\n2️⃣ Druk op « Doorsturen » ↪️.\n3️⃣ Kies de *groep van het team* en verstuur.\n\n⚠️ Iedereen doet het: velen vergeten het, jij niet!' + (reste ? '\n\nDaarna heb je nog ' + reste + (reste > 1 ? ' sectoren' : ' sector') + ': *' + ss[n + 1].nom + '*' + (reste > 1 ? '…' : '') : '')), null,
+        [suivant(TL('✅ C\'est transféré', '✅ Doorgestuurd')), [TL('💬 Ouvrir WhatsApp', '💬 WhatsApp openen'), 'b', function(){ ouvrir('https://wa.me/' + BOT_WA); }], S]);
+    }
+  }
+  // au chargement : le tutoriel est-il activé par l'admin pour ce chauffeur ?
+  function tuVerifier(){
+    tuCall({ a: 'etat' }).then(function(r){
+      if (!r || !r.actif) { tu = null; ls('tuto', null); $('tuto').classList.remove('on'); $('tuPill').classList.remove('on'); return; }
+      tu = r;
+      var m = String(r.etape || '').match(/^([a-z]+)_(\d+)$/), loc = ls('tuto');
+      if (m && TU_BOUCLE.indexOf(m[1]) >= 0) { tuE = m[1]; tuN = +m[2]; }
+      else if (r.etape === 'fin') { tuE = 'fin'; tuN = 0; }
+      else if (loc && loc.e) { tuE = loc.e; tuN = loc.n || 0; }
+      else { tuE = 'sem'; tuN = 0; tuEnvoyer(); }
+      tuRender();
+    }).catch(function(){});
+  }
+  $('tuMin').onclick = tuReduire;
+  $('tuPill').onclick = tuOuvrir;
 
   // ---- démarrage ----
   // Saisie du lien personnel (app uniquement) : on accepte le lien complet ou juste la clé
