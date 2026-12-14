@@ -1175,28 +1175,78 @@
       '📞 Geen probleem, je verantwoordelijke is verwittigd en neemt contact met je op.\n\nAls het opgelost is, druk op de knop om verder te gaan.'), null,
       [[TL('🔁 Reprendre', '🔁 Verder'), 'g', function(){ tuAller(tuE, tuN); }]]);
   }
-  function tuPhoto(){
+  // Photo vérifiée par le serveur : type = 'debut' (heure de début Scan2Go), 'etiquette' (palette), 'magazines' (suppléments)
+  function tuPhoto(type, attendu, ok, ko){
     var ss = tuSecteurs(), s = ss[tuN];
     prendrePhoto().then(function(du){
       tuPanneau(TL('⏳ Je vérifie ta photo…', '⏳ Ik controleer je foto…'), null, []);
-      return tuCall({ a: 'photo', image: du, secteur: s ? s.nom : '' });
-    }).then(function(r){
-      if (r && r.ok && r.heure) {
-        var h = String(r.heure).split(':'), lis = h.length >= 2 ? (+h[0]) + ' h ' + h[1] : r.heure;
-        var nx = tuSuite('debp', tuN, ss);
-        tuPanneau(TL('✅ *C\'est bon, je vois bien l\'heure de début* : tu as commencé à *' + lis + '*.\n\nTu peux continuer !',
-          '✅ *In orde, ik zie het startuur goed*: je bent begonnen om *' + lis.replace(' h ', ':') + '*.\n\nJe kan verder!'), null,
-          [[TL('▶️ Continuer', '▶️ Verder'), 'g', function(){ tuAller(nx[0], nx[1]); }]]);
-      } else {
-        tuPanneau(TL('❌ *Je ne vois pas l\'heure de début* sur ta photo.\n\n1️⃣ Ouvre *Scan2Go*.\n2️⃣ Vérifie que la mission est bien *démarrée* (code du secteur scanné ou tapé).\n3️⃣ Reprends une photo *bien nette* de l\'écran.\n\n⚠️ Sans heure de début, rien n\'est enregistré chez BD Media et le secteur ne sera pas payé.',
-          '❌ *Ik zie het startuur niet* op je foto.\n\n1️⃣ Open *Scan2Go*.\n2️⃣ Controleer of de missie wel *gestart* is (code van de sector gescand of getypt).\n3️⃣ Neem opnieuw een *scherpe* foto van het scherm.\n\n⚠️ Zonder startuur wordt er niets geregistreerd bij BD Media en wordt de sector niet betaald.'), null,
-          [[TL('📸 Reprendre une photo', '📸 Nieuwe foto'), 'g', tuPhoto], [TL('❓ J\'ai un souci', '❓ Probleem'), 'k', tuSouci]]);
-      }
-    }).catch(function(e){
+      return tuCall({ a: 'photo', type: type, attendu: attendu || {}, image: du, secteur: s ? s.nom : '' });
+    }).then(function(r){ if (r && r.ok) ok(r); else ko(r || {}); })
+    .catch(function(e){
       if (annule(e)) return tuRender();
       tuPanneau(TL('📶 La photo n\'a pas pu être envoyée (connexion). Réessaie.', '📶 De foto kon niet verstuurd worden (verbinding). Probeer opnieuw.'), null,
-        [[TL('📸 Réessayer', '📸 Opnieuw'), 'g', tuPhoto], [TL('❓ J\'ai un souci', '❓ Probleem'), 'k', tuSouci]]);
+        [[TL('📸 Réessayer', '📸 Opnieuw'), 'g', function(){ tuPhoto(type, attendu, ok, ko); }], [TL('❓ J\'ai un souci', '❓ Probleem'), 'k', tuSouci]]);
     });
+  }
+  function tuRefaire(type, attendu, ok, ko){ return [[TL('📸 Reprendre une photo', '📸 Nieuwe foto'), 'g', function(){ tuPhoto(type, attendu, ok, ko); }], [TL('❓ J\'ai un souci', '❓ Probleem'), 'k', tuSouci]]; }
+  // 1) heure de début sur Scan2Go
+  function tuPhotoDebut(){
+    var ss = tuSecteurs(), nx = tuSuite('debp', tuN, ss);
+    var ok = function(r){
+      var h = String(r.heure).split(':'), lis = h.length >= 2 ? (+h[0]) + ' h ' + h[1] : r.heure;
+      tuPanneau(TL('✅ *C\'est bon, je vois bien l\'heure de début* : tu as commencé à *' + lis + '*.\n\nTu peux continuer !',
+        '✅ *In orde, ik zie het startuur goed*: je bent begonnen om *' + lis.replace(' h ', ':') + '*.\n\nJe kan verder!'), null,
+        [[TL('▶️ Continuer', '▶️ Verder'), 'g', function(){ tuAller(nx[0], nx[1]); }]]);
+    };
+    var ko = function(){
+      tuPanneau(TL('❌ *Je ne vois pas l\'heure de début* sur ta photo.\n\n1️⃣ Ouvre *Scan2Go*.\n2️⃣ Vérifie que la mission est bien *démarrée* (code du secteur scanné ou tapé).\n3️⃣ Reprends une photo *bien nette* de l\'écran.\n\n⚠️ Sans heure de début, rien n\'est enregistré chez BD Media et le secteur ne sera pas payé.',
+        '❌ *Ik zie het startuur niet* op je foto.\n\n1️⃣ Open *Scan2Go*.\n2️⃣ Controleer of de missie wel *gestart* is (code van de sector gescand of getypt).\n3️⃣ Neem opnieuw een *scherpe* foto van het scherm.\n\n⚠️ Zonder startuur wordt er niets geregistreerd bij BD Media en wordt de sector niet betaald.'), null,
+        tuRefaire('debut', {}, ok, ko));
+    };
+    tuPhoto('debut', {}, ok, ko);
+  }
+  // 2) étiquette de la palette : bon secteur, bonne semaine, nombre total de packs (Bundelnr x/y)
+  function tuPacks(){ return ls('tuPacks_' + wk()) || {}; }
+  function tuPhotoEtiquette(cible){
+    var att = { secteurs: [cible.nom], semaine: data ? data.semaine : 0 };
+    var ok = function(r){
+      var P = tuPacks(); P[cible.nom] = r.total; ls('tuPacks_' + wk(), P);
+      var ss = tuSecteurs(), s = ss[tuN], reste = ss.filter(function(x){ return x.depot === s.depot && !P[x.nom]; });
+      tuPanneau(TL('✅ *C\'est bien ta palette* : *' + cible.nom.toUpperCase() + '*' + (r.semaine ? ', semaine ' + (r.semaine % 100) : '') + '.\n\n📦 Il y a *' + r.total + ' packs* au total (Bundelnr …/' + r.total + '). Tu dois tous les prendre.',
+        '✅ *Dit is je palet*: *' + cible.nom.toUpperCase() + '*' + (r.semaine ? ', week ' + (r.semaine % 100) : '') + '.\n\n📦 Er zijn *' + r.total + ' pakken* in totaal (Bundelnr …/' + r.total + '). Je neemt ze allemaal.'), null,
+        reste.length ? [[TL('📸 Étiquette de ' + reste[0].nom, '📸 Etiket van ' + reste[0].nom), 'g', function(){ tuPhotoEtiquette(reste[0]); }]]
+          : [[TL('▶️ Continuer', '▶️ Verder'), 'g', function(){ var nx = tuSuite('eti', tuN, tuSecteurs()); tuAller(nx[0], nx[1]); }]]);
+    };
+    var ko = function(r){
+      var t;
+      if (r.raison === 'mauvais secteur') t = TL('❌ *Ce n\'est pas ta palette* : cette étiquette est pour *' + r.secteur + '*.\n\nCherche les packs où il est écrit *' + cible.nom.toUpperCase() + '* en gros au milieu, puis reprends la photo.',
+        '❌ *Dit is niet je palet*: dit etiket is voor *' + r.secteur + '*.\n\nZoek de pakken waarop *' + cible.nom.toUpperCase() + '* in het groot in het midden staat en neem opnieuw een foto.');
+      else if (r.raison === 'mauvaise semaine') t = TL('❌ *Mauvaise semaine* : cette étiquette est pour la semaine *' + (r.semaine % 100) + '*, il faut la semaine *' + data.semaine + '*.\n\nCherche les packs de cette semaine, puis reprends la photo.',
+        '❌ *Verkeerde week*: dit etiket is voor week *' + (r.semaine % 100) + '*, het moet week *' + data.semaine + '* zijn.\n\nZoek de pakken van deze week en neem opnieuw een foto.');
+      else t = TL('❌ *Je n\'arrive pas à lire l\'étiquette*' + (r.raison ? ' (' + r.raison + ')' : '') + '.\n\nReprends une photo *de près* et *bien nette* : on doit lire le nom du secteur, la *Week* et le *Bundelnr*.',
+        '❌ *Ik kan het etiket niet lezen*' + (r.raison ? ' (' + r.raison + ')' : '') + '.\n\nNeem een foto *van dichtbij* en *scherp*: de naam van de sector, de *Week* en het *Bundelnr* moeten leesbaar zijn.');
+      tuPanneau(t, null, tuRefaire('etiquette', att, ok, ko));
+    };
+    tuPhoto('etiquette', att, ok, ko);
+  }
+  // 3) suppléments : les bons magazines sont-ils pris ?
+  function tuPhotoSupplements(liste){
+    var att = { magazines: liste.map(function(m){ return m.nom; }) };
+    var ok = function(r){
+      var nx = tuSuite('sup', tuN, tuSecteurs());
+      tuPanneau(TL('✅ *C\'est bon*, je vois bien les suppléments : *' + (r.vus || []).join(', ') + '*.\n\nN\'oublie pas de les livrer *avec* les pubs.',
+        '✅ *In orde*, ik zie de extra\'s: *' + (r.vus || []).join(', ') + '*.\n\nVergeet ze niet *samen met* de folders te leveren.'), null,
+        [[TL('▶️ Continuer', '▶️ Verder'), 'g', function(){ tuAller(nx[0], nx[1]); }]]);
+    };
+    var ko = function(r){
+      var t = r.manque && r.manque.length && (r.vus || []).length
+        ? TL('❌ *Il manque des suppléments* : je ne vois pas *' + r.manque.join(', ') + '*.\n\nIls sont posés *à côté de la palette*. Prends-les, puis reprends la photo avec *tous* les magazines.',
+          '❌ *Er ontbreken extra\'s*: ik zie *' + r.manque.join(', ') + '* niet.\n\nZe liggen *naast het palet*. Neem ze mee en neem opnieuw een foto met *alle* magazines.')
+        : TL('❌ *Je ne vois pas les suppléments* sur ta photo' + (r.raison ? ' (' + r.raison + ')' : '') + '.\n\nPose les magazines bien à plat, titres visibles, et reprends la photo.',
+          '❌ *Ik zie de extra\'s niet* op je foto' + (r.raison ? ' (' + r.raison + ')' : '') + '.\n\nLeg de magazines plat, titels zichtbaar, en neem opnieuw een foto.');
+      tuPanneau(t, null, tuRefaire('magazines', att, ok, ko));
+    };
+    tuPhoto('magazines', att, ok, ko);
   }
   // panneau du tutoriel : texte, image éventuelle, boutons [libellé, couleur, action]
   function tuPanneau(texte, img, boutons){
@@ -1243,6 +1293,8 @@
       [[TL('✅ Fermer le tutoriel', '✅ Tutorial sluiten'), 'g', function(){ tu.actif = false; $('tuto').classList.remove('on'); $('tuPill').classList.remove('on'); }]]);
     var auDepot = ss.filter(function(x){ return x.depot === s.depot; });
     var noms = auDepot.map(function(x){ return '*' + x.nom + '*'; }).join(TL(' et ', ' en '));
+    var Pk = tuPacks(), aFaire = auDepot.filter(function(x){ return !Pk[x.nom]; })[0] || s;
+    var packs = function(x){ return Pk[x.nom] ? Pk[x.nom] + TL(' packs', ' pakken') : TL('?', '?'); };
     var ouvrirSecteur = [TL('📍 Ouvrir ' + s.nom, '📍 ' + s.nom + ' openen'), 'b', tuAgir(function(){ openQr(s.s); })];
     if (e === 'dep') return tuPanneau(TL('🏭 *Va au dépôt' + (s.depot ? ' : ' + s.depot.replace(/^Depot\s*/i, '') : '') + '*\n\nIci tu vas charger : ' + noms + '.' + (s.depot ? '' : '\n\n⏳ Le dépôt sera connu quand le bon BD Media arrive. Demande à ton responsable si tu ne sais pas où aller.') +
       '\n\n1️⃣ Ouvre le secteur *' + s.nom + '* (bouton ci-dessous).\n2️⃣ Appuie sur « 🏭 Aller au dépôt » : le GPS t\'y emmène.\n\nAppuie sur « Je suis au dépôt » quand tu es arrivé.',
@@ -1250,23 +1302,30 @@
       '\n\n1️⃣ Open de sector *' + s.nom + '* (knop hieronder).\n2️⃣ Druk op « 🏭 Aller au dépôt »: de gps brengt je erheen.\n\nDruk op « In het depot » als je er bent.'), null,
       [suivant(TL('📍 Je suis au dépôt', '📍 In het depot')), s.depot ? [TL('🏭 Aller au dépôt', '🏭 Naar het depot'), 'b', tuAgir(function(){ allerDepot(s.s); })] : ouvrirSecteur, S]);
     if (e === 'eti') return tuPanneau(TL('🔎 *Trouve ta palette*\n\nChaque pack de pubs a une *étiquette blanche* comme sur la photo. Lis-la de haut en bas :\n\n📍 *Depot* : le dépôt.\n\n🏘️ *La ligne en gros au milieu* : le *nom du secteur*. Cherche les packs où il est écrit ' + noms.toUpperCase() + '. C\'est *ça* qui dit que c\'est pour toi.\n\n👤 Le nom en dessous n\'est pas toujours le tien : ne regarde pas ce nom.\n\n📫 *Bussen* : le nombre de boîtes aux lettres.\n\n📅 *Week* : la semaine. Vérifie que c\'est la bonne.',
-      '🔎 *Zoek je palet*\n\nElk pak folders heeft een *wit etiket* zoals op de foto. Lees het van boven naar onder:\n\n📍 *Depot*: het depot.\n\n🏘️ *De grote regel in het midden*: de *naam van de sector*. Zoek de pakken waarop ' + noms.toUpperCase() + ' staat. *Daaraan* zie je dat het voor jou is.\n\n👤 De naam eronder is niet altijd de jouwe: kijk niet naar die naam.\n\n📫 *Bussen*: het aantal brievenbussen.\n\n📅 *Week*: de week. Controleer of het de juiste is.'), TU_ETI,
-      [suivant(TL('✅ J\'ai trouvé', '✅ Gevonden')), S]);
+      '🔎 *Zoek je palet*\n\nElk pak folders heeft een *wit etiket* zoals op de foto. Lees het van boven naar onder:\n\n📍 *Depot*: het depot.\n\n🏘️ *De grote regel in het midden*: de *naam van de sector*. Zoek de pakken waarop ' + noms.toUpperCase() + ' staat. *Daaraan* zie je dat het voor jou is.\n\n👤 De naam eronder is niet altijd de jouwe: kijk niet naar die naam.\n\n📫 *Bussen*: het aantal brievenbussen.\n\n📅 *Week*: de week. Controleer of het de juiste is.') + TL('\n\n📸 *Prends en photo l\'étiquette* de ' + (auDepot.length > 1 ? 'chacun de tes secteurs' : 'ta palette') + ' : je vérifie que c\'est la bonne.', '\n\n📸 *Neem een foto van het etiket* van ' + (auDepot.length > 1 ? 'elk van je sectoren' : 'je palet') + ': ik controleer of het de juiste is.'), TU_ETI,
+      [[TL('📸 Étiquette de ' + aFaire.nom, '📸 Etiket van ' + aFaire.nom), 'g', function(){ tuPhotoEtiquette(aFaire); }], S]);
     if (e === 'pak') {
-      var det = auDepot.map(function(x){ return '• *' + x.nom + '* : ' + (x.boites ? x.boites + TL(' boîtes', ' bussen') : TL('bon pas encore reçu', 'bon nog niet ontvangen')); }).join('\n');
+      var det = auDepot.map(function(x){ return '• *' + x.nom + '* : *' + packs(x) + '*' + (x.boites ? ' (' + x.boites + TL(' boîtes)', ' bussen)') : ''); }).join('\n');
       return tuPanneau(TL('🔢 *Prends tous les packs*\n\nSur l\'étiquette, regarde *Bundelnr*.\nExemple : *8/17* veut dire « pack n° 8 sur *17* ».\n\n👉 Le chiffre après le « / » est le *nombre total de packs* du secteur. Tu dois tous les prendre : ni plus, ni moins.\n\nÀ charger ici :\n' + det,
         '🔢 *Neem alle pakken*\n\nKijk op het etiket naar *Bundelnr*.\nVoorbeeld: *8/17* betekent « pak nr. 8 van *17* ».\n\n👉 Het getal na de « / » is het *totale aantal pakken* van de sector. Je neemt ze allemaal: niet meer, niet minder.\n\nHier te laden:\n' + det), null,
         [suivant(TL('✅ Tous les packs', '✅ Alle pakken')), S]);
     }
     if (e === 'sup') {
       var ds = auDepot.filter(function(x){ return x.mags.length; }).map(function(x){ return '• *' + x.nom + '* : ' + x.mags.map(function(m){ return m.nom + (m.qte ? ' ×' + m.qte : ''); }).join(', '); }).join('\n');
-      return tuPanneau(TL('⚠️ *Suppléments : ne les oublie pas !*\n\nCette semaine, il y a des magazines *en plus*, posés *à côté de la palette* (pas dessus) :\n\n' + ds + '\n\nIls doivent être livrés *avec* les pubs. Si tu les oublies, le secteur n\'est *pas payé*.',
-        '⚠️ *Extra\'s: vergeet ze niet!*\n\nDeze week zijn er *extra* magazines, *naast het palet* gezet (niet erop):\n\n' + ds + '\n\nZe moeten *samen met* de folders geleverd worden. Vergeet je ze, dan wordt de sector *niet betaald*.'), null,
-        [suivant(TL('✅ Je les ai pris', '✅ Meegenomen')), S]);
+      return tuPanneau(TL('⚠️ *Suppléments : ne les oublie pas !*\n\nCette semaine, il y a des magazines *en plus*, posés *à côté de la palette* (pas dessus) :\n\n' + ds + '\n\nIls doivent être livrés *avec* les pubs. Si tu les oublies, le secteur n\'est *pas payé*.\n\n📸 Prends-les, puis prends-les *en photo* (titres visibles) : je vérifie que ce sont les bons.',
+        '⚠️ *Extra\'s: vergeet ze niet!*\n\nDeze week zijn er *extra* magazines, *naast het palet* gezet (niet erop):\n\n' + ds + '\n\nZe moeten *samen met* de folders geleverd worden. Vergeet je ze, dan wordt de sector *niet betaald*.\n\n📸 Neem ze mee en neem er *een foto* van (titels zichtbaar): ik controleer of het de juiste zijn.'), null,
+        [[TL('📸 Photo des suppléments', '📸 Foto van de extra\'s'), 'g', function(){ tuPhotoSupplements([].concat.apply([], auDepot.map(function(x){ return x.mags; }))); }], S]);
     }
-    if (e === 'ran') return tuPanneau(TL('🚗 *Charge ta voiture*\n\n' + (auDepot.length > 1 ? 'Range chaque secteur *à part* (' + noms + ') pour ne pas les mélanger.\n\n' : '') + 'Vérifie une dernière fois :\n✅ tous les packs (le bon nombre)\n✅ les suppléments s\'il y en a\n\nC\'est bon ? Direction le secteur !',
-      '🚗 *Laad je auto*\n\n' + (auDepot.length > 1 ? 'Leg elke sector *apart* (' + noms + ') zodat je ze niet mengt.\n\n' : '') + 'Controleer nog één keer:\n✅ alle pakken (het juiste aantal)\n✅ de extra\'s als er zijn\n\nOké? Op naar de sector!'), null,
-      [suivant(TL('✅ Tout est chargé', '✅ Alles geladen')), S]);
+    if (e === 'ran') {
+      var lp = auDepot.map(function(x){ return '• *' + x.nom + '* : *' + packs(x) + '*'; }).join('\n');
+      var aSupp = auDepot.some(function(x){ return x.mags.length; });
+      return tuPanneau(TL('🚗 *Charge ta voiture*\n\n' + (auDepot.length > 1 ? 'Range chaque secteur *à part* pour ne pas les mélanger.\n\n' : '') + 'Compte les packs dans ta voiture. Tu dois avoir :\n' + lp + (aSupp ? '\n• + les *suppléments*' : '') + '\n\n*Tu as bien tout chargé ?*',
+        '🚗 *Laad je auto*\n\n' + (auDepot.length > 1 ? 'Leg elke sector *apart* zodat je ze niet mengt.\n\n' : '') + 'Tel de pakken in je auto. Je moet hebben:\n' + lp + (aSupp ? '\n• + de *extra\'s*' : '') + '\n\n*Heb je alles geladen?*'), null,
+        [suivant(TL('✅ Oui, j\'ai tout', '✅ Ja, alles')), [TL('❌ Il m\'en manque', '❌ Er ontbreken'), 'k', function(){
+          tuEnvoyer({ souci: true, souciTexte: 'Packs manquants au chargement — ' + auDepot.map(function(x){ return x.nom + ' (' + (Pk[x.nom] || '?') + ' attendus)'; }).join(', ') });
+          tuPanneau(TL('📞 C\'est noté, ton responsable est prévenu et va te contacter.\n\nNe pars pas sans tous les packs : vérifie encore la palette et autour.', '📞 Genoteerd, je verantwoordelijke is verwittigd en neemt contact met je op.\n\nVertrek niet zonder alle pakken: controleer het palet en de omgeving nog eens.'), null,
+            [[TL('🔁 J\'ai tout retrouvé', '🔁 Alles teruggevonden'), 'g', function(){ tuAller('ran', tuN); }]]); }]]);
+    }
     if (e === 'tou') return tuPanneau(TL('🧭 *Va sur le secteur ' + s.nom + '*\n\n1️⃣ Ouvre le secteur *' + s.nom + '*.\n2️⃣ Appuie sur « 🚗 Aller sur la tournée » : le GPS t\'emmène au début du secteur.\n\nAppuie sur « Je suis arrivé » quand tu y es.',
       '🧭 *Ga naar de sector ' + s.nom + '*\n\n1️⃣ Open de sector *' + s.nom + '*.\n2️⃣ Druk op « 🚗 Aller sur la tournée »: de gps brengt je naar het begin van de sector.\n\nDruk op « Ik ben er » als je er bent.'), null,
       [suivant(TL('📍 Je suis arrivé', '📍 Ik ben er')), [TL('🚗 Aller sur la tournée', '🚗 Naar de sector'), 'b', tuAgir(function(){ allerTournee(s.s); })], S]);
@@ -1284,7 +1343,7 @@
       [suivant(TL('👍 OK, je la vois', '👍 Oké, ik zie het')), S]);
     if (e === 'debp') return tuPanneau(TL('📸 *Prends une photo de l\'écran de Scan2Go*\n\nC\'est *très important* : si ' + tuAppareil() + ' n\'est pas actif, *aucun scan n\'est enregistré chez BD Media*.\n\nChez eux, ton secteur sera à *0 %*, même s\'il est à 100 % sur Ziani Transport, et *le secteur ne sera pas payé*.\n\n👉 Prends en photo l\'écran où on voit l\'heure de début. Je vérifie tout de suite.',
       '📸 *Neem een foto van het scherm van Scan2Go*\n\nDit is *heel belangrijk*: als ' + tuAppareil() + ' niet actief is, wordt *er niets gescand bij BD Media*.\n\nBij hen staat je sector dan op *0 %*, ook al staat hij op 100 % in Ziani Transport, en *wordt de sector niet betaald*.\n\n👉 Neem een foto van het scherm waarop het startuur staat. Ik controleer meteen.'), null,
-      [[TL('📸 Prendre la photo', '📸 Foto nemen'), 'g', tuPhoto], S]);
+      [[TL('📸 Prendre la photo', '📸 Foto nemen'), 'g', tuPhotoDebut], S]);
     if (e === 'liv') return tuPanneau(TL('📬 *Comment livrer*\n\n✅ Livre ce qui est prévu pour ce secteur : la palette *et* les suppléments s\'il y en a.\n\n🚫 Ne mets *rien* dans les boîtes où il est écrit *« No pub »* (ou « Geen reclame »).\n\n🗺️ Sur la carte, les rues à livrer sont en couleur. Elles deviennent *vertes* quand tu y es passé.',
       '📬 *Hoe leveren*\n\n✅ Lever wat voor deze sector voorzien is: het palet *en* de extra\'s als er zijn.\n\n🚫 Steek *niets* in de bussen met *« Geen reclame »* (of « No pub »).\n\n🗺️ Op de kaart staan de straten om te leveren in kleur. Ze worden *groen* als je er geweest bent.'), null,
       [suivant(TL('👍 Compris', '👍 Begrepen')), S]);
