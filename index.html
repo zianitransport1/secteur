@@ -933,7 +933,7 @@
     if (pausePendante && cur && cur.id === s.id) { pausePendante = false; setCtrl('paused'); sendProg('pause');
       setLive('⏸ Secteur mis en pause (appli fermée) · appuie sur Reprendre', true); }
     var b = sectorPoly ? L.polygon(sectorPoly).getBounds() : (streets.length ? L.polyline(streets.map(function(s){ return s.ll; })).getBounds() : null);
-    if (b && first && watchId === null) { map.fitBounds(b, { padding:[20, 20] }); first = false; }
+    if (b && first && watchId === null) { map.invalidateSize(); map.fitBounds(b, { padding:[20, 20] }); first = false; }
     if (watchId === null && !ls('on')) setLive('');
   }
   $('toHome').onclick = function(){
