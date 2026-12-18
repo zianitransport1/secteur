@@ -6,7 +6,7 @@ name: App Android → APK
 on:
   # Version test 1.5 : APK de test publié à part (release « android-test »), l'APK des chauffeurs ne change pas
   push:
-    branches: [v1.5-test]
+    branches: [v1.5-test, publier]
     paths: ['index.html', 'app/**', '.github/workflows/android-apk.yml']
   workflow_dispatch:
     inputs:

@@ -11,7 +11,7 @@ name: App iPhone → TestFlight
 on:
   # Version test 1.5 : se lance aussi tout seul à chaque envoi sur la branche v1.5-test (TestFlight interne seulement, pas distribué aux chauffeurs)
   push:
-    branches: [v1.5-test]
+    branches: [v1.5-test, publier]
     paths: ['index.html', 'app/**', '.github/workflows/ios-testflight.yml']
   workflow_dispatch:
     inputs:
