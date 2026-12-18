@@ -195,6 +195,21 @@
   #near .two button{background:#0f172a}
   .modal .etp{margin:8px 0 10px;padding-left:22px;font-size:15px;line-height:1.45}
   .modal .etp li{margin:4px 0}
+  /* ---- Magazines à part du seal ---- */
+  .mag{background:#fef3c7;color:#78350f;border:2px solid #f59e0b;border-radius:14px;padding:12px 14px;margin:12px 0 4px;text-align:left;font-size:15px}
+  .mag h3{margin:0 0 6px;font-size:16px;color:#92400e}
+  .mag ul{margin:0 0 8px;padding:0;list-style:none}
+  .mag li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #fcd34d;font-weight:700}
+  .mag li:first-child{border-top:0}
+  .mag li span:last-child{white-space:nowrap}
+  .mag p{margin:6px 0 10px;font-size:14px;line-height:1.4}
+  .mag p.r{color:#991b1b;font-weight:700}
+  .magbt{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-weight:800;font-size:16px;background:#16a34a;color:#fff;margin-top:4px}
+  .magbt.k{background:#fff;color:#78350f;border:1px solid #f59e0b;font-size:14px;padding:10px}
+  .magok{background:#dcfce7;color:#166534;border-radius:12px;padding:12px;font-weight:800;text-align:center;margin-bottom:6px}
+  .mag label{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:12px;font-weight:800;font-size:15px;color:#0f172a}
+  .mag input{width:24px;height:24px;flex:none;accent-color:#16a34a}
+  .big:disabled{opacity:.45}
   .plm{font-size:20px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
 </style>
 </head>
@@ -383,6 +398,11 @@
   }
   function coachDe(s){ return s ? (getExtra().coachs || {})[s.id] || null : null; }
   function depotDe(s){ return s && s.num ? getExtra().depots[s.num] || '' : ''; }
+  // Magazines « à part du seal » du bon BD Media : [{ nom, qte }] (seulement les semaines où il y en a)
+  function magazinesDe(s){ var m = s && s.num ? (getExtra().magazines || {})[s.num] : null; return Array.isArray(m) ? m.filter(function(x){ return x && x.nom; }) : []; }
+  function nomMag(n){ return String(n).replace(/\((LS|GVS)\)/gi, ' ').replace(/[()]/g, ' ').replace(/^\s*LOP\s+|\s+LOP\s*$/gi, ' ').replace(/\s+/g, ' ').trim()
+    .toLowerCase().replace(/(^|[\s-])([a-zà-ÿ])/g, function(a, b, c){ return b + c.toUpperCase(); }); }
+  function magOk(s){ return !!ls('mag_' + wk() + '_' + s.id); }
   var photoFaite = null;
   function photoOk(){ if (!photoFaite) photoFaite = ls('photoOk') || {}; return photoFaite; }
   function plaintesDe(s){
@@ -407,7 +427,10 @@
       ['Plans (Apple)', function(){ ouvrir('https://maps.apple.com/?dirflg=d&daddr=' + (ll || q)); }]
     ]);
   }
+  // Box à déchets pour le surplus de pubs (adresse donnée par Mohamed)
+  var SURPLUS_FR = 'Chaussée de Gand 1084, 1082 Bruxelles', SURPLUS_NL = 'Steenweg op Gent 1084, 1082 Brussel';
   // Adresses des dépôts BD Media (nom tel qu'écrit sur le bon → adresse)
+  // UNIQUEMENT les adresses confirmées par Mohamed. Jamais d'adresse trouvée ailleurs (internet, Google…).
   var DEPOTS = {
     'merelbeke': 'Van Laetestraat 4, 9820 Merelbeke-Melle',
     'dad': 'Avenue des Ménestrels 33, 1070 Anderlecht',
@@ -418,9 +441,14 @@
   };
   var DEPOT_NOTE = { 'leuven': 'Entrepôt, unité 13' };
   function depotCle(d){ return String(d || '').toLowerCase().replace(/^d[ée]p[oô]t\s*/, '').trim(); }
-  function adresseDepot(d){ return DEPOTS[depotCle(d)] || ''; }
+  function adresseDepot(d){ var k = depotCle(d); if (DEPOTS[k]) return DEPOTS[k];
+    // variantes du bon (« Peer B », « Leuven 2 »…) : on prend le dépôt dont le nom commence pareil
+    for (var n in DEPOTS) if (k.indexOf(n + ' ') === 0) return DEPOTS[n];
+    return ''; }
   function allerDepot(s){ var d = depotDe(s); if (!d) return; var a = adresseDepot(d);
-    itineraire('Aller au ' + d, { q: a ? a + ', Belgique' : 'BD Media ' + d + ', Belgique' }); }
+    // dépôt sans adresse confirmée : pas de recherche Google au hasard
+    if (!a) return alert('L’adresse du dépôt « ' + d + ' » n’est pas encore enregistrée dans l’appli. Demande-la à ton responsable.');
+    itineraire('Aller au ' + d, { q: a + ', Belgique' }); }
   // point d'arrivée : le point du secteur le plus proche du centre des rues (dans une rue, pas dans un champ)
   function centreSecteur(d){
     var k = parseKml(d.kml || ''), pts = [];
@@ -438,12 +466,36 @@
     api({ a:'sector', s: s.id }).then(function(d){ ls('map_' + wk() + '_' + s.id, d); go(d); })
       .catch(function(){ msg('Pas de connexion internet.', 'OK', hideMsg); });
   }
+  // Photo des magazines « à part du Seal » : preuve envoyée au serveur (Google Drive), visible dans l'admin
+  function photoMagazines(s){
+    prendrePhoto().then(function(img){
+      msg('<div class="spin"></div>Envoi de la photo…');
+      return plus({ a:'photomag', s: s.id, nom: s.nom, num: s.num || '', image: img }).then(function(r){
+        if (!r || !r.ok) throw new Error('serveur');
+        ls('mag_' + wk() + '_' + s.id, Date.now()); hideMsg(); fillQrExtra(s);
+      });
+    }).catch(function(e){
+      if (annule(e)) return;
+      msg('❌ La photo n’a pas pu être envoyée.<br><br>Vérifie ta connexion internet et réessaie.', 'OK', hideMsg);
+    });
+  }
+  // « J’ai bien scanné » bloqué tant que la photo des magazines en plus n’est pas envoyée
+  function majQok(s){ var b = $('qOk'); if (b) b.disabled = magazinesDe(s).length > 0 && !magOk(s); }
   function fillQrExtra(s){
     var d = depotDe(s), t = plTexte(s), h = '';
     if (d) h += '<div class="depot"><small>🏭 Dépôt (d’après le bon BD Media)</small><b></b></div>';
-    h += '<div class="two">' + (d ? '<button id="qDep">🏭 Aller au dépôt</button>' : '') + '<button class="b" id="qNav">🚗 Aller sur la tournée</button></div>';
+    h += '<div class="two">' + (d && adresseDepot(d) ? '<button id="qDep">🏭 Aller au dépôt</button>' : '') + '<button class="b" id="qNav">🚗 Aller sur la tournée</button></div>';
     if (t) h += '<div class="plinfo"></div>';
+    var mags = magazinesDe(s);
+    if (mags.length) h += '<div class="mag"><h3>📰 À livrer en plus cette semaine</h3><ul>' +
+      mags.map(function(m){ return '<li><span>' + esc(nomMag(m.nom)) + '</span><span>' + esc(m.qte || '') + (m.qte ? ' ex.' : '') + '</span></li>'; }).join('') + '</ul>' +
+      '<p>Ces magazines sont livrés <b>à part du seal</b> : prends-les au dépôt et mets-en <b>un dans chaque boîte</b>, en plus du paquet.</p>' +
+      '<p class="r">⚠️ Si on remarque qu’ils n’ont pas été livrés, le secteur ne sera pas payé.</p>' +
+      (magOk(s) ? '<div class="magok">✅ Photo des magazines envoyée</div><button class="magbt k" id="qMag">📸 Reprendre la photo</button>'
+               : '<p><b>Avant de commencer :</b> prends en photo les magazines que tu as récupérés au dépôt (tous les paquets bien visibles).</p><button class="magbt" id="qMag">📸 Prendre la photo des magazines</button>') + '</div>';
     $('qExtra').innerHTML = h;
+    if ($('qMag')) $('qMag').onclick = function(){ photoMagazines(s); };
+    majQok(s);
     if (d) { var ad = adresseDepot(d), nt = DEPOT_NOTE[depotCle(d)];
       $('qExtra').querySelector('.depot b').textContent = d;
       if (ad) $('qExtra').querySelector('.depot').insertAdjacentHTML('beforeend', '<small style="margin:3px 0 0;color:#cbd5e1"></small>'),
@@ -701,14 +753,14 @@
     show('qr'); $('qr').scrollTop = 0;
   }
   $('qrBack').onclick = function(){ if (map && cur && sectorLoaded === cur.id) show('mapScreen'); else { renderHome(); show('home'); } };
-  $('qOk').onclick = function(){ ls('scan_' + wk() + '_' + cur.id, Date.now()); openMap(cur); tuFait('qr'); };
+  $('qOk').onclick = function(){ if (magazinesDe(cur).length && !magOk(cur)) return; ls('scan_' + wk() + '_' + cur.id, Date.now()); openMap(cur); tuFait('qr'); };
 
   // ================= 3. Carte + suivi =================
   var map = null, gSector, gStreets, gTrace, gMe, sectorLoaded = null;
   var streets = [], sectorPoly = null, serverPts = [], first = true, lastPos = null, follow = true;
   function initMap(){
     if (map) return;
-    map = L.map('map', { zoomControl: false, maxZoom: 20 }).setView([50.85, 4.3], 14);
+    map = L.map('map', { zoomControl: false, maxZoom: 21 }).setView([50.85, 4.3], 14);
     // Fonds de carte : plan clair (maisons visibles en zoomant) ou satellite (photo aérienne + noms de rues)
     var ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
     FONDS = {
@@ -720,6 +772,13 @@
       ])
     };
     setFond(ls('fond') === 'sat' ? 'sat' : 'plan');
+    // Fond Google Maps (maisons visibles en zoomant) dès qu'il est chargé ; l'ancien fond reste en secours
+    googleMaps().then(function(){
+      var avant = FONDS[fond];
+      FONDS = { plan: L.gridLayer.googleMutant({ type: 'roadmap', maxZoom: 21 }), sat: L.gridLayer.googleMutant({ type: 'hybrid', maxZoom: 21 }) };
+      if (avant) map.removeLayer(avant);
+      FONDS[fond].addTo(map); map.setMaxZoom(21);
+    }).catch(function(){});
     // Ordre d'affichage : rues à faire < mon trajet < rues faites (le vert passe toujours au-dessus)
     map.createPane('pTodo').style.zIndex = 410;
     map.createPane('pTrace').style.zIndex = 420;
@@ -737,6 +796,18 @@
       L.polyline(s.ll, { pane: 'pHi', color: '#111827', weight: 18, opacity: .35, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(gHi);
       L.polyline(s.ll, { pane: 'pHi', color: '#facc15', weight: 13, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(gHi); } });
     hiTimer = setTimeout(function(){ gHi.clearLayers(); }, 4500);
+  }
+  // ---- Google Maps (Maps JavaScript API) affiché sous les rues roses / vertes ----
+  var GMAPS_KEY = 'AIzaSyANc6a4K-CKod72owirD4MI-y-qYWlSm9M', gmP = null;
+  function googleMaps(){
+    if (gmP) return gmP;
+    function js(src){ return new Promise(function(ok, ko){ var e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = ko; document.head.appendChild(e); }); }
+    gmP = new Promise(function(ok, ko){
+      window.__gmOk = ok; setTimeout(function(){ ko(new Error('google')); }, 15000);
+      js('https://maps.googleapis.com/maps/api/js?key=' + GMAPS_KEY + '&v=weekly&language=fr&region=BE&callback=__gmOk').catch(ko);
+    }).then(function(){ return js('https://cdn.jsdelivr.net/npm/leaflet.gridlayer.googlemutant@0.14.1/dist/Leaflet.GoogleMutant.js'); });
+    gmP.catch(function(){ gmP = null; });
+    return gmP;
   }
   function setFond(f){
     if (fond && FONDS[fond]) map.removeLayer(FONDS[fond]);
@@ -1048,7 +1119,18 @@
     if (!cur) return Promise.resolve();
     var pct = streets.length ? compute() : 0; lastProg = Date.now(); lastProgPct = pct;
     sendTemps(etat !== 'en cours');
-    return sendSuivi({ a:'prog', s: cur.id, nom: cur.nom, pct: pct, etat: etat }, sur);
+    var body = { a:'prog', s: cur.id, nom: cur.nom, pct: pct, etat: etat };
+    if (streets.length && sectorLoaded === cur.id) body.rues = encodeRues();
+    return sendSuivi(body, sur);
+  }
+  // Rues faites, exactement comme sur la carte du chauffeur, pour que l'admin voie la même chose.
+  // Par tronçon : longueurs alternées « pas fait / fait » des points de contrôle (tous les 8 m), ex. « 0.12.5.30 ».
+  function encodeRues(){
+    return 'v1;' + streets.length + ';' + streets.map(function(s){
+      var out = [], ok = false, n = 0;
+      (s.samp || []).forEach(function(p){ if (!!p.ok === ok) n++; else { out.push(n); ok = !ok; n = 1; } });
+      out.push(n); return out.join('.');
+    }).join('|');
   }
   function start(){
     setTimeout(function(){ tuFait('go'); }, 400);
@@ -1173,7 +1255,7 @@
   function tuFmt(t){ return esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
   function tuSecteurs(){
     var mags = getExtra().magazines || {};
-    return ((data && data.secteurs) || []).map(function(s){ return { s: s, nom: s.nom, boites: s.boites || 0, code: s.code || '', depot: depotDe(s), mags: (s.num && mags[s.num]) || [] }; })
+    return ((data && data.secteurs) || []).map(function(s){ return { s: s, nom: s.nom, boites: s.boites || 0, code: s.code || '', depot: depotDe(s), mags: ((s.num && mags[s.num]) || []).map(function(m){ return { nom: nomMag(m.nom), qte: m.qte }; }) }; })
       .sort(function(x, y){ return (x.depot || 'zzz').localeCompare(y.depot || 'zzz') || x.nom.localeCompare(y.nom); });
   }
   function tuAppareil(){ var t = tu && tu.telephone; return t === 'iphone' ? TL('le PDA', 'de PDA') : (t === 'deux' ? TL('ton Android', 'je Android') : TL('ton téléphone', 'je telefoon')); }
@@ -1356,8 +1438,8 @@
     if (e === 'ran') {
       var lp = auDepot.map(function(x){ return '• *' + x.nom + '* : *' + packs(x) + '*'; }).join('\n');
       var aSupp = auDepot.some(function(x){ return x.mags.length; });
-      return tuPanneau(TL('🚗 *Charge ta voiture*\n\n' + (auDepot.length > 1 ? 'Range chaque secteur *à part* pour ne pas les mélanger.\n\n' : '') + 'Compte les packs dans ta voiture. Tu dois avoir :\n' + lp + (aSupp ? '\n• + les *suppléments*' : '') + '\n\n*Tu as bien tout chargé ?*',
-        '🚗 *Laad je auto*\n\n' + (auDepot.length > 1 ? 'Leg elke sector *apart* zodat je ze niet mengt.\n\n' : '') + 'Tel de pakken in je auto. Je moet hebben:\n' + lp + (aSupp ? '\n• + de *extra\'s*' : '') + '\n\n*Heb je alles geladen?*'), null,
+      return tuPanneau(TL('🚗 *Charge ta voiture*\n\n' + (auDepot.length > 1 ? 'Range chaque secteur *à part* pour ne pas les mélanger.\n\n' : '') + 'Compte les packs dans ta voiture. Tu dois avoir :\n' + lp + (aSupp ? '\n• + les *suppléments*' : '') + '\n\n🔐 *Chaque pack est sous ta responsabilité*\n\nChaque pack et chaque pub est *identifiable* : on sait *à quel secteur et à quel chauffeur* il appartient.\n\nUne pub n\'a que *2 destinations possibles* :\n1️⃣ *Livrée* dans une boîte aux lettres de ton secteur.\n2️⃣ Le *surplus* déposé à l\'endroit indiqué : *box à déchets, ' + SURPLUS_FR + '*.\n\n🚫 *Tout le reste, c\'est du dumping* : une pub jetée, même dans une *poubelle extérieure*, cachée, gardée chez toi, mise en plusieurs exemplaires dans une même boîte, ou *oubliée sur le terrain* pendant la tournée.\n\n⚠️ Le dumping n\'est *pas accepté* : *amende de 250 €*.\n\n*Tu as bien tout chargé ?*',
+        '🚗 *Laad je auto*\n\n' + (auDepot.length > 1 ? 'Leg elke sector *apart* zodat je ze niet mengt.\n\n' : '') + 'Tel de pakken in je auto. Je moet hebben:\n' + lp + (aSupp ? '\n• + de *extra\'s*' : '') + '\n\n🔐 *Elk pak is jouw verantwoordelijkheid*\n\nElk pak en elke folder is *herkenbaar*: we weten *bij welke sector en welke chauffeur* het hoort.\n\nEen folder heeft maar *2 mogelijke bestemmingen*:\n1️⃣ *Geleverd* in een brievenbus van je sector.\n2️⃣ Het *overschot* afgeleverd op de aangeduide plaats: *afvalbox, ' + SURPLUS_NL + '*.\n\n🚫 *Al de rest is dumping*: een folder weggooien, zelfs in een *vuilbak op straat*, verstoppen, thuis houden, er meerdere in één brievenbus steken, of *vergeten op het terrein* tijdens de ronde.\n\n⚠️ Dumping wordt *niet aanvaard*: *boete van 250 €*.\n\n*Heb je alles geladen?*'), null,
         [suivant(TL('✅ Oui, j\'ai tout', '✅ Ja, alles')), [TL('❌ Il m\'en manque', '❌ Er ontbreken'), 'k', function(){
           tuEnvoyer({ souci: true, souciTexte: 'Packs manquants au chargement — ' + auDepot.map(function(x){ return x.nom + ' (' + (Pk[x.nom] || '?') + ' attendus)'; }).join(', ') });
           tuPanneau(TL('📞 C\'est noté, ton responsable est prévenu et va te contacter.\n\nNe pars pas sans tous les packs : vérifie encore la palette et autour.', '📞 Genoteerd, je verantwoordelijke is verwittigd en neemt contact met je op.\n\nVertrek niet zonder alle pakken: controleer het palet en de omgeving nog eens.'), null,
@@ -1372,8 +1454,8 @@
         '📷 *Scan de QR-code van de sector*\n\n1️⃣ Open *' + s.nom + '* (knop hieronder): de QR-code verschijnt.\n2️⃣ Open *Scan2Go* op ' + tuAppareil() + '.\n3️⃣ ' + (meme ? 'Omdat alles op dezelfde telefoon staat, *typ je de code met de hand* in Scan2Go' : 'Scan de QR met Scan2Go (of typ de code met de hand)') + (s.code ? ': *' + s.code + '*' : ' (de code is gekend met de bon van BD Media)') + '.\n4️⃣ Ga terug naar de app en druk op « ✅ J\'ai bien scanné le code QR ».'), null,
         [ouvrirSecteur, S]);
     }
-    if (e === 'go') return tuPanneau(TL('🚀 *Démarre ta tournée*\n\n1️⃣ Sur la carte, appuie sur « ▶ Démarrer ma tournée ».\n2️⃣ Mets ' + tuAppareil() + ' (avec Scan2Go) *dans ta poche* pendant toute la tournée : il enregistre chaque boîte livrée.\n\n⚠️ En cas de fraude, le secteur n\'est pas payé.',
-      '🚀 *Start je ronde*\n\n1️⃣ Druk op de kaart op « ▶ Démarrer ma tournée ».\n2️⃣ Steek ' + tuAppareil() + ' (met Scan2Go) de hele ronde *in je zak*: hij registreert elke geleverde bus.\n\n⚠️ Bij fraude wordt de sector niet betaald.'), null,
+    if (e === 'go') return tuPanneau(TL('🚀 *Démarre ta tournée*\n\n1️⃣ Sur la carte, appuie sur « ▶ Démarrer ma tournée ».\n2️⃣ Mets ' + tuAppareil() + ' (avec Scan2Go) *dans ta poche* pendant toute la tournée.\n\n📡 *Le PDA est très précis* : il enregistre *chaque boîte aux lettres* devant laquelle tu passes, l\'heure exacte et *ta vitesse de passage*. BD Media voit tout : une rue sautée, un passage trop rapide, des pubs jetées ou pas livrées.\n\n⚠️ *La fraude est détectée directement.* Au *moindre doute*, le secteur *n\'est pas payé*.\n\n✅ Livre chaque boîte, sans exception, et tout se passera bien 💪',
+      '🚀 *Start je ronde*\n\n1️⃣ Druk op de kaart op « ▶ Démarrer ma tournée ».\n2️⃣ Steek ' + tuAppareil() + ' (met Scan2Go) de hele ronde *in je zak*.\n\n📡 *De PDA is heel precies*: hij registreert *elke brievenbus* waar je langs komt, het exacte uur en *je snelheid*. BD Media ziet alles: een overgeslagen straat, te snel voorbij, weggegooide of niet geleverde folders.\n\n⚠️ *Fraude wordt meteen gezien.* Bij *de minste twijfel* wordt de sector *niet betaald*.\n\n✅ Lever elke bus, zonder uitzondering, en alles komt goed 💪'), null,
       [[TL('🗺️ Voir la carte', '🗺️ Kaart tonen'), 'g', tuAgir(function(){ openMap(s.s); })], S]);
     if (e === 'deb') return tuPanneau(TL('⏱️ *Vérifie l\'heure de début*\n\nRegarde l\'écran de *Scan2Go* sur ' + tuAppareil() + '.\n\nTu dois voir *l\'heure de début* de ta mission, comme sur la photo (encadrée en bleu).\n\n👉 Si tu la vois, Scan2Go enregistre bien ta tournée.',
       '⏱️ *Controleer het startuur*\n\nKijk naar het scherm van *Scan2Go* op ' + tuAppareil() + '.\n\nJe moet het *startuur* van je missie zien, zoals op de foto (blauw omkaderd).\n\n👉 Zie je het, dan registreert Scan2Go je ronde goed.'), TU_DEB + (tu.langue === 'NL' ? 'nl' : 'fr') + '.jpg',
@@ -1381,8 +1463,8 @@
     if (e === 'debp') return tuPanneau(TL('📸 *Prends une photo de l\'écran de Scan2Go*\n\nC\'est *très important* : si ' + tuAppareil() + ' n\'est pas actif, *aucun scan n\'est enregistré chez BD Media*.\n\nChez eux, ton secteur sera à *0 %*, même s\'il est à 100 % sur Ziani Transport, et *le secteur ne sera pas payé*.\n\n👉 Prends en photo l\'écran où on voit l\'heure de début. Je vérifie tout de suite.',
       '📸 *Neem een foto van het scherm van Scan2Go*\n\nDit is *heel belangrijk*: als ' + tuAppareil() + ' niet actief is, wordt *er niets gescand bij BD Media*.\n\nBij hen staat je sector dan op *0 %*, ook al staat hij op 100 % in Ziani Transport, en *wordt de sector niet betaald*.\n\n👉 Neem een foto van het scherm waarop het startuur staat. Ik controleer meteen.'), null,
       [[TL('📸 Prendre la photo', '📸 Foto nemen'), 'g', tuPhotoDebut], S]);
-    if (e === 'liv') return tuPanneau(TL('📬 *Comment livrer*\n\n✅ Livre ce qui est prévu pour ce secteur : la palette *et* les suppléments s\'il y en a.\n\n🚫 Ne mets *rien* dans les boîtes où il est écrit *« No pub »* (ou « Geen reclame »).\n\n🗺️ Sur la carte, les rues à livrer sont en couleur. Elles deviennent *vertes* quand tu y es passé.',
-      '📬 *Hoe leveren*\n\n✅ Lever wat voor deze sector voorzien is: het palet *en* de extra\'s als er zijn.\n\n🚫 Steek *niets* in de bussen met *« Geen reclame »* (of « No pub »).\n\n🗺️ Op de kaart staan de straten om te leveren in kleur. Ze worden *groen* als je er geweest bent.'), null,
+    if (e === 'liv') return tuPanneau(TL('📬 *Comment livrer*\n\n✅ Livre ce qui est prévu pour ce secteur : la palette *et* les suppléments s\'il y en a.\n\n🚫 Ne mets *rien* dans les boîtes où il est écrit *« No pub »* (ou « Geen reclame »).\n\n🚫 Une pub est soit *livrée*, soit *déposée au surplus*. Jetée (même dans une poubelle), cachée ou oubliée = *amende de 250 €*.\n\n🗺️ Sur la carte, les rues à livrer sont en couleur. Elles deviennent *vertes* quand tu y es passé.',
+      '📬 *Hoe leveren*\n\n✅ Lever wat voor deze sector voorzien is: het palet *en* de extra\'s als er zijn.\n\n🚫 Steek *niets* in de bussen met *« Geen reclame »* (of « No pub »).\n\n🚫 Een folder wordt *geleverd* of *bij het overschot afgegeven*. Weggegooid (zelfs in een vuilbak), verstopt of vergeten = *boete van 250 €*.\n\n🗺️ Op de kaart staan de straten om te leveren in kleur. Ze worden *groen* als je er geweest bent.'), null,
       [suivant(TL('👍 Compris', '👍 Begrepen')), S]);
     if (e === 'pla') return tuPanneau(TL('⚠️ *Les adresses à plainte*\n\nCertaines maisons se sont plaintes. L\'appli *sonne* quand tu t\'approches d\'une de ces adresses.\n\nLà-bas :\n1️⃣ Livre normalement la boîte.\n2️⃣ Prends une *photo* : on doit voir le *numéro de la maison* et la pub *à moitié dans la boîte*.\n3️⃣ Appuie sur « 📸 Photo » pour l\'envoyer à ton coach.\n\nTu ne peux pas clôturer le secteur sans cette photo.',
       '⚠️ *Adressen met klacht*\n\nSommige huizen hebben geklaagd. De app *rinkelt* als je zo\'n adres nadert.\n\nDaar:\n1️⃣ Lever de bus normaal.\n2️⃣ Neem een *foto*: we moeten het *huisnummer* zien en de folder *half in de bus*.\n3️⃣ Druk op « 📸 Photo » om ze naar je coach te sturen.\n\nZonder die foto kan je de sector niet afsluiten.'), null,
@@ -1398,9 +1480,10 @@
       [suivant(TL('✅ C\'est enregistré', '✅ Bewaard')), [TL('💬 Ouvrir le bot WhatsApp', '💬 WhatsApp-bot openen'), 'b', function(){ ouvrir('https://wa.me/' + BOT_WA); }], S]);
     if (e === 'tra') {
       var reste = ss.length - n - 1;
-      return tuPanneau(TL('📤 *Transfère la confirmation dans le groupe*\n\n1️⃣ Dans WhatsApp, appuie longtemps sur la confirmation du bot.\n2️⃣ Appuie sur « Transférer » ↪️.\n3️⃣ Choisis le *groupe de l\'équipe* et envoie.\n\n⚠️ Tout le monde le fait : beaucoup l\'oublient, pas toi !' + (reste ? '\n\nEnsuite, il te reste ' + reste + (reste > 1 ? ' secteurs' : ' secteur') + ' : *' + ss[n + 1].nom + '*' + (reste > 1 ? '…' : '') : ''),
-        '📤 *Stuur de bevestiging door in de groep*\n\n1️⃣ Druk in WhatsApp lang op de bevestiging van de bot.\n2️⃣ Druk op « Doorsturen » ↪️.\n3️⃣ Kies de *groep van het team* en verstuur.\n\n⚠️ Iedereen doet het: velen vergeten het, jij niet!' + (reste ? '\n\nDaarna heb je nog ' + reste + (reste > 1 ? ' sectoren' : ' sector') + ': *' + ss[n + 1].nom + '*' + (reste > 1 ? '…' : '') : '')), null,
-        [suivant(TL('✅ C\'est transféré', '✅ Doorgestuurd')), [TL('💬 Ouvrir WhatsApp', '💬 WhatsApp openen'), 'b', function(){ ouvrir('https://wa.me/' + BOT_WA); }], S]);
+      return tuPanneau(TL('🗑️ *Le surplus*\n\nIl te reste des pubs en trop après ta tournée ? *Ne les jette nulle part.* Dépose-les à la *box à déchets* :\n📍 *' + SURPLUS_FR + '*\n\n📤 *Transfère la confirmation dans le groupe*\n\n1️⃣ Dans WhatsApp, appuie longtemps sur la confirmation du bot.\n2️⃣ Appuie sur « Transférer » ↪️.\n3️⃣ Choisis le *groupe de l\'équipe* et envoie.\n\n⚠️ Tout le monde le fait : beaucoup l\'oublient, pas toi !' + (reste ? '\n\nEnsuite, il te reste ' + reste + (reste > 1 ? ' secteurs' : ' secteur') + ' : *' + ss[n + 1].nom + '*' + (reste > 1 ? '…' : '') : ''),
+        '🗑️ *Het overschot*\n\nHeb je na je ronde nog folders over? *Gooi ze nergens weg.* Breng ze naar de *afvalbox*:\n📍 *' + SURPLUS_NL + '*\n\n📤 *Stuur de bevestiging door in de groep*\n\n1️⃣ Druk in WhatsApp lang op de bevestiging van de bot.\n2️⃣ Druk op « Doorsturen » ↪️.\n3️⃣ Kies de *groep van het team* en verstuur.\n\n⚠️ Iedereen doet het: velen vergeten het, jij niet!' + (reste ? '\n\nDaarna heb je nog ' + reste + (reste > 1 ? ' sectoren' : ' sector') + ': *' + ss[n + 1].nom + '*' + (reste > 1 ? '…' : '') : '')), null,
+        [suivant(TL('✅ C\'est transféré', '✅ Doorgestuurd')), [TL('💬 Ouvrir WhatsApp', '💬 WhatsApp openen'), 'b', function(){ ouvrir('https://wa.me/' + BOT_WA); }],
+         [TL('🧭 Aller à la box à déchets', '🧭 Naar de afvalbox'), 'k', function(){ itineraire(TL('Box à déchets', 'Afvalbox'), { q: SURPLUS_FR + ', Belgique' }); }], S]);
     }
   }
   // au chargement : le tutoriel est-il activé par l'admin pour ce chauffeur ?
