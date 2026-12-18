@@ -2,6 +2,11 @@
 # envoie à la vérification bêta et la rend disponible automatiquement une fois approuvée.
 name: TestFlight publier
 on:
+  # Après chaque build iPhone lancé par un envoi sur la branche « publier » : mise à dispo automatique aux chauffeurs
+  workflow_run:
+    workflows: ['App iPhone → TestFlight']
+    types: [completed]
+    branches: [publier]
   workflow_dispatch:
     inputs:
       build:
@@ -12,6 +17,7 @@ on:
         default: "Suivi GPS écran verrouillé"
 jobs:
   p:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -19,7 +25,7 @@ jobs:
           KID: ${{ secrets.ASC_KEY_ID }}
           ISS: ${{ secrets.ASC_ISSUER_ID }}
           P8: ${{ secrets.ASC_KEY_P8 }}
-          NOTES: ${{ inputs.notes }}
+          NOTES: ${{ inputs.notes || 'Version 1.5 : fond Google Maps, magazines à part du seal avec photo, nouveau tutoriel (règles PDA, dumping, surplus)' }}
           BUILD: ${{ inputs.build }}
         run: |
           pip install --quiet pyjwt cryptography requests
