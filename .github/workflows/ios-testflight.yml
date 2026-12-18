@@ -9,6 +9,10 @@
 name: App iPhone → TestFlight
 
 on:
+  # Version test 1.5 : se lance aussi tout seul à chaque envoi sur la branche v1.5-test (TestFlight interne seulement, pas distribué aux chauffeurs)
+  push:
+    branches: [v1.5-test]
+    paths: ['index.html', 'app/**', '.github/workflows/ios-testflight.yml']
   workflow_dispatch:
     inputs:
       version:
@@ -91,7 +95,7 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
             DEVELOPMENT_TEAM="$TEAM" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            MARKETING_VERSION="${{ inputs.version }}" \
+            MARKETING_VERSION="${{ inputs.version || '1.5' }}" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             archive 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -n 40 || {
             grep -E "error:|Error" "$RUNNER_TEMP/build.log" | head -n 20 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
@@ -119,7 +123,7 @@ jobs:
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KID.p8" \
             -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS"
-          echo "### ✅ Version ${{ inputs.version }} (build ${{ github.run_number }}) envoyée à App Store Connect" >> "$GITHUB_STEP_SUMMARY"
+          echo "### ✅ Version ${{ inputs.version || '1.5' }} (build ${{ github.run_number }}) envoyée à App Store Connect" >> "$GITHUB_STEP_SUMMARY"
           echo "Elle apparaît dans TestFlight après le traitement par Apple (15-30 min)." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Nettoyer la clé
