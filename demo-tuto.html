@@ -1526,6 +1526,7 @@
   if (!key && modeAdmin) location.href = 'admin.html';
   else if (!key && NATIVE) askKey();
   else if (!key) msg('Lien incomplet.<br>Demande ton lien à ton responsable.');
+  window.DEMO_API = { openMap: function(x){ openMap(x); }, openQr: function(x){ openQr(x); }, map: function(){ return map; }, data: function(){ return data; }, show: function(x){ show(x); } };
   else { flush(true); loadHome(); }
 })();
 </script>
