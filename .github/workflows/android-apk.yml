@@ -75,6 +75,12 @@ jobs:
         run: |
           if [ "${{ github.ref_name }}" = "v1.5-test" ]; then TAG=android-test; F=ziani-transport-test.apk; TITRE="TEST"; else TAG=android; F=ziani-transport.apk; TITRE=""; fi
           cp "$RUNNER_TEMP/ziani-transport.apk" "$RUNNER_TEMP/$F"
+          TITRE_REL="App Android Ziani Transport ${{ inputs.version || '1.5' }} $TITRE (build ${{ github.run_number }})"
+          # Release déjà là : on remplace juste le fichier (le lien reste le même)
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && gh release upload "$TAG" "$RUNNER_TEMP/$F" --clobber -R "$GITHUB_REPOSITORY"; then
+            gh release edit "$TAG" --title "$TITRE_REL" -R "$GITHUB_REPOSITORY" || true
+            echo "### ✅ APK publié : https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$F" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
           gh release delete "$TAG" --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
           gh release create "$TAG" "$RUNNER_TEMP/$F" -R "$GITHUB_REPOSITORY" --target "${{ github.sha }}" \
             --title "App Android Ziani Transport ${{ inputs.version || '1.5' }} $TITRE (build ${{ github.run_number }})" \
