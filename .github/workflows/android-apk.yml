@@ -74,14 +74,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "${{ github.ref_name }}" = "v1.5-test" ]; then TAG=android-test; F=ziani-transport-test.apk; TITRE="TEST"; else TAG=android; F=ziani-transport.apk; TITRE=""; fi
-          cp "$RUNNER_TEMP/ziani-transport.apk" "$RUNNER_TEMP/$F"
+          [ "$F" = ziani-transport.apk ] || cp "$RUNNER_TEMP/ziani-transport.apk" "$RUNNER_TEMP/$F"
+          set +e
           TITRE_REL="App Android Ziani Transport ${{ inputs.version || '1.5' }} $TITRE (build ${{ github.run_number }})"
           # Release déjà là : on remplace juste le fichier (le lien reste le même)
-          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && gh release upload "$TAG" "$RUNNER_TEMP/$F" --clobber -R "$GITHUB_REPOSITORY"; then
+          OUT=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" 2>&1 | head -3 | tr '\n' ' '); echo "::notice::VIEW $OUT"
+          OUT=$(gh release upload "$TAG" "$RUNNER_TEMP/$F" --clobber -R "$GITHUB_REPOSITORY" 2>&1); RC=$?; echo "::notice::UPLOAD rc=$RC $(echo "$OUT" | tr '\n' ' ' | cut -c1-300)"
+          if [ $RC -eq 0 ]; then
             gh release edit "$TAG" --title "$TITRE_REL" -R "$GITHUB_REPOSITORY" || true
             echo "### ✅ APK publié : https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$F" >> "$GITHUB_STEP_SUMMARY"; exit 0
           fi
-          gh release delete "$TAG" --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          OUT=$(gh release delete "$TAG" --yes --cleanup-tag -R "$GITHUB_REPOSITORY" 2>&1); echo "::notice::DELETE $(echo "$OUT" | tr '\n' ' ' | cut -c1-300)"
           gh release create "$TAG" "$RUNNER_TEMP/$F" -R "$GITHUB_REPOSITORY" --target "${{ github.sha }}" \
             --title "App Android Ziani Transport ${{ inputs.version || '1.5' }} $TITRE (build ${{ github.run_number }})" \
             --notes "Télécharger $F sur le téléphone Android, l'ouvrir et autoriser l'installation." --latest=false $( [ "$TAG" = android-test ] && echo --prerelease )

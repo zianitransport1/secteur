@@ -1,0 +1,38 @@
+# Attend que la vérification bêta d'Apple valide le build indiqué (max ~5 h 45), puis l'indique dans le résumé.
+name: TestFlight attendre validation
+on:
+  push:
+    branches: [publier]
+    paths: ['.github/workflows/testflight-attendre.yml']
+  workflow_dispatch:
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - env:
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          BUILD: "33"
+        run: |
+          pip install --quiet pyjwt cryptography requests
+          python3 - <<'PY'
+          import os, time, jwt, requests
+          def H():
+              t = jwt.encode({"iss": os.environ["ISS"], "iat": int(time.time()), "exp": int(time.time()) + 900, "aud": "appstoreconnect-v1"},
+                             os.environ["P8"], algorithm="ES256", headers={"kid": os.environ["KID"], "typ": "JWT"})
+              return {"Authorization": "Bearer " + t}
+          B = "https://api.appstoreconnect.apple.com/v1"
+          app = requests.get(B + "/apps", headers=H(), params={"filter[bundleId]": "com.zianitransport.matournee"}).json()["data"][0]
+          b = requests.get(B + "/builds", headers=H(), params={"filter[app]": app["id"], "filter[version]": os.environ["BUILD"]}).json()["data"][0]
+          etat = None
+          for i in range(165):
+              d = requests.get(B + f"/builds/{b['id']}/buildBetaDetail", headers=H()).json()["data"]["attributes"]
+              etat = d.get("externalBuildState")
+              print(time.strftime("%H:%M"), etat, flush=True)
+              if etat in ("BETA_APPROVED", "IN_BETA_TESTING", "BETA_REJECTED"): break
+              time.sleep(120)
+          print("::notice::ETAT", os.environ["BUILD"], etat)
+          if etat == "BETA_REJECTED": raise SystemExit("refusé")
+          PY
