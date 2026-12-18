@@ -74,7 +74,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "${{ github.ref_name }}" = "v1.5-test" ]; then TAG=android-test; F=ziani-transport-test.apk; TITRE="TEST"; else TAG=android; F=ziani-transport.apk; TITRE=""; fi
-          cp "$RUNNER_TEMP/ziani-transport.apk" "$RUNNER_TEMP/$F"
+          [ "$F" = ziani-transport.apk ] || cp "$RUNNER_TEMP/ziani-transport.apk" "$RUNNER_TEMP/$F"
           set +e
           TITRE_REL="App Android Ziani Transport ${{ inputs.version || '1.5' }} $TITRE (build ${{ github.run_number }})"
           # Release déjà là : on remplace juste le fichier (le lien reste le même)
