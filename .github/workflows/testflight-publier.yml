@@ -7,6 +7,10 @@ on:
     workflows: ['App iPhone → TestFlight']
     types: [completed]
     branches: [publier]
+  # Envoi ponctuel : publie le build indiqué dans BUILD_PUSH (et retire BUILD_RETIRER)
+  push:
+    branches: [publier]
+    paths: ['.github/workflows/testflight-publier.yml']
   workflow_dispatch:
     inputs:
       build:
@@ -17,7 +21,7 @@ on:
         default: "Suivi GPS écran verrouillé"
 jobs:
   p:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -26,7 +30,8 @@ jobs:
           ISS: ${{ secrets.ASC_ISSUER_ID }}
           P8: ${{ secrets.ASC_KEY_P8 }}
           NOTES: "${{ inputs.notes || 'Version 1.5 - fond Google Maps, magazines à part du seal avec photo, nouveau tutoriel (règles PDA, dumping, surplus)' }}"
-          BUILD: ${{ inputs.build }}
+          BUILD: ${{ inputs.build || (github.event_name == 'workflow_run' && github.event.workflow_run.run_number) || (github.event_name == 'push' && '33') || '' }}
+          RETIRER: ${{ github.event_name == 'push' && '30' || '' }}
         run: |
           pip install --quiet pyjwt cryptography requests
           python3 - <<'PY'
@@ -38,6 +43,11 @@ jobs:
           B = "https://api.appstoreconnect.apple.com/v1"
           app = requests.get(B + "/apps", headers=H(), params={"filter[bundleId]": "com.zianitransport.matournee"}).json()["data"][0]
           g = [x for x in requests.get(B + f"/apps/{app['id']}/betaGroups", headers=H()).json()["data"] if not x["attributes"]["isInternalGroup"]][0]
+          if os.environ.get("RETIRER"):
+              for v in os.environ["RETIRER"].split(","):
+                  for ob in requests.get(B + "/builds", headers=H(), params={"filter[app]": app["id"], "filter[version]": v.strip()}).json().get("data", []):
+                      r = requests.patch(B + f"/builds/{ob['id']}", headers=H(), json={"data": {"type": "builds", "id": ob["id"], "attributes": {"expired": True}}})
+                      print("::notice::RETIRE", v, r.status_code)
           for i in range(80):
               q = {"filter[app]": app["id"], "sort": "-uploadedDate", "limit": 1}
               if os.environ.get("BUILD"): q["filter[version]"] = os.environ["BUILD"]
