@@ -1218,7 +1218,7 @@
   function tuFmt(t){ return esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
   function tuSecteurs(){
     var mags = getExtra().magazines || {};
-    return ((data && data.secteurs) || []).map(function(s){ return { s: s, nom: s.nom, boites: s.boites || 0, code: s.code || '', depot: depotDe(s), mags: (s.num && mags[s.num]) || [] }; })
+    return ((data && data.secteurs) || []).map(function(s){ return { s: s, nom: s.nom, boites: s.boites || 0, code: s.code || '', depot: depotDe(s), mags: ((s.num && mags[s.num]) || []).map(function(m){ return { nom: nomMag(m.nom), qte: m.qte }; }) }; })
       .sort(function(x, y){ return (x.depot || 'zzz').localeCompare(y.depot || 'zzz') || x.nom.localeCompare(y.nom); });
   }
   function tuAppareil(){ var t = tu && tu.telephone; return t === 'iphone' ? TL('le PDA', 'de PDA') : (t === 'deux' ? TL('ton Android', 'je Android') : TL('ton téléphone', 'je telefoon')); }
