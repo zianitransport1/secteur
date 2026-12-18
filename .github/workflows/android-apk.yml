@@ -4,6 +4,10 @@
 name: App Android → APK
 
 on:
+  # Version test 1.5 : APK de test publié à part (release « android-test »), l'APK des chauffeurs ne change pas
+  push:
+    branches: [v1.5-test]
+    paths: ['index.html', 'app/**', '.github/workflows/android-apk.yml']
   workflow_dispatch:
     inputs:
       version:
@@ -44,7 +48,7 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
-          python3 scripts/configure-android.py "${{ inputs.version }}" "${{ github.run_number }}"
+          python3 scripts/configure-android.py "${{ inputs.version || '1.5' }}" "${{ github.run_number }}"
       - name: Clé de signature
         env:
           ISS: ${{ secrets.ASC_ISSUER_ID }}
@@ -69,11 +73,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete android --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
-          gh release create android "$RUNNER_TEMP/ziani-transport.apk" -R "$GITHUB_REPOSITORY" \
-            --title "App Android Ziani Transport ${{ inputs.version }} (build ${{ github.run_number }})" \
-            --notes "Télécharger ziani-transport.apk sur le téléphone Android, l'ouvrir et autoriser l'installation." --latest=false
-          echo "### ✅ APK publié : https://github.com/$GITHUB_REPOSITORY/releases/download/android/ziani-transport.apk" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ github.ref_name }}" = "v1.5-test" ]; then TAG=android-test; F=ziani-transport-test.apk; TITRE="TEST"; else TAG=android; F=ziani-transport.apk; TITRE=""; fi
+          cp "$RUNNER_TEMP/ziani-transport.apk" "$RUNNER_TEMP/$F"
+          gh release delete "$TAG" --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create "$TAG" "$RUNNER_TEMP/$F" -R "$GITHUB_REPOSITORY" --target "${{ github.sha }}" \
+            --title "App Android Ziani Transport ${{ inputs.version || '1.5' }} $TITRE (build ${{ github.run_number }})" \
+            --notes "Télécharger $F sur le téléphone Android, l'ouvrir et autoriser l'installation." --latest=false $( [ "$TAG" = android-test ] && echo --prerelease )
+          echo "### ✅ APK publié : https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$F" >> "$GITHUB_STEP_SUMMARY"
       - name: Nettoyer la clé
         if: always()
         run: rm -f "$RUNNER_TEMP/ziani.jks"

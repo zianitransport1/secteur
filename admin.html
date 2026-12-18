@@ -62,6 +62,22 @@
   .sw input:checked + i{background:var(--green)}
   .sw input:checked + i:before{transform:translateX(18px)}
   .hint{font-size:13px;color:var(--mut);margin:-4px 0 10px}
+  .menu{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:var(--hh,74px);z-index:4;box-shadow:0 2px 8px rgba(15,23,42,.05)}
+  .menu .in{max-width:1100px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:6px 10px;scrollbar-width:none}
+  .menu .in::-webkit-scrollbar{display:none}
+  .menu button{position:relative;flex:none;display:flex;align-items:center;gap:7px;border:0;background:none;padding:10px 14px;border-radius:12px;font-weight:700;color:var(--mut);cursor:pointer;white-space:nowrap}
+  .menu button:hover{background:var(--soft)}
+  .menu button.on{background:var(--bg);color:#fff}
+  .menu .mi{font-size:17px}
+  .menu .bd{display:none;font-style:normal;background:var(--red);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:1px 6px;margin-left:2px}
+  main .view{display:none}
+  main .view.on{display:block}
+  .vt h2{margin:6px 0 8px;font-size:20px}
+  .mrow{background:var(--card);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) 150px;gap:12px;align-items:center;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+  .mrow small{color:var(--mut);font-size:12px}
+  .mrow .mm{font-size:13px;color:#78350f;background:#fef3c7;border-radius:10px;padding:6px 9px}
+  .mrow .mp{text-align:right}
+  @media (max-width:700px){header{position:static}.menu{top:0}.mrow{grid-template-columns:1fr}.mrow .mp{text-align:left}.menu .ml{font-size:14px}}
   .empty{background:#fff;border-radius:14px;padding:22px;text-align:center;color:var(--mut)}
   .login{max-width:380px;margin:12vh auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 10px 30px rgba(15,23,42,.1)}
   .login h1{margin:0 0 8px;font-size:22px}
@@ -95,6 +111,9 @@
   .cmsg.on{display:block}
   .tps{display:block;color:var(--ink);font-size:12px;margin-top:3px}
   .tps strong{color:var(--blue)}
+  .mgz{display:block;font-size:12px;margin-top:4px;color:#78350f;background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:4px 7px}
+  .mgz a{color:#166534;font-weight:800;text-decoration:underline}
+  .mgz .no{color:#b91c1c;font-weight:800}
   .plbox{background:#fff;border-radius:14px;padding:12px 14px;margin:8px 0;box-shadow:0 1px 3px rgba(15,23,42,.06)}
   .plbox pre{white-space:pre-wrap;font-family:inherit;font-size:14px;margin:6px 0 10px;background:var(--soft);border-radius:10px;padding:10px}
   .plg{margin-top:10px}
@@ -171,18 +190,21 @@
     if ($('list')) return;
     $app.innerHTML = '<header><div class="in"><img class="brand" src="logo-blanc.png" alt="Ziani Transport"><h1>Suivi des tournées <small id="sub"></small></h1>' +
       '<select class="wk" id="wk"></select><span class="live" id="live"><i></i><span id="liveT">En direct</span></span>' +
-      '<button class="btn" id="refresh">↻ Actualiser</button>' + (APPLI ? '<button class="btn" id="quitter">Mode chauffeur</button>' : '') + '</div></header><main>' +
+      '<button class="btn" id="refresh">↻ Actualiser</button>' + (APPLI ? '<button class="btn" id="quitter">Mode chauffeur</button>' : '') + '</div></header>' + menuHtml() + '<main>' +
+      '<section class="view" id="v-tournees"><div class="vt"><h2>🚚 Tournées de la semaine</h2><div class="hint">Avancement en direct de chaque secteur. Touche un secteur pour ouvrir sa carte.</div></div>' +
       '<div class="tiles" id="tiles"></div>' +
       '<div class="tools"><div class="seg" id="seg"></div><select id="st"></select><input id="q" type="search" placeholder="Chercher un secteur ou un chauffeur"></div>' +
-      '<div class="list" id="list"></div>' +
-      '<details class="libres" id="libresBox"><summary id="libresT"></summary><div class="hint" id="libresH"></div><div id="libres"></div></details>' +
-      '<h2>Tutoriels des nouveaux chauffeurs</h2><div class="hint">Active le tutoriel pour un nouveau chauffeur : le bot WhatsApp l’aide à installer et connecter les applis, puis le tutoriel complet s’affiche dans son appli Ziani Transport. Suis ici où il en est. En rouge : il a appuyé sur « J’ai un souci ». En orange : rien depuis plus de 24 h. « Relancer » lui renvoie un message pour reprendre là où il s’est arrêté.</div>' +
-      '<div class="tools"><select id="tuCh"><option value="">Choisir un chauffeur…</option></select><button class="btn blue" id="tuGo">📲 Activer le tutoriel</button></div><div id="tuList"><div class="hint">Chargement…</div></div>' +
-      '<h2>Bonus de couverture</h2><div class="hint">Activé = bonus de 15 % à 98 %, visible seulement par ce chauffeur (« Bonus de 15 % gagné » quand il clôture à 98 % ou plus) et compté sur sa fiche de paie. Non activé = le chauffeur ne voit jamais de bonus. Dans l’appli, tout le monde voit qu’un secteur est payé à partir de 98 %.</div>' +
-      '<div class="drivers" id="drivers"></div>' +
-      '<h2>Adresses à plainte</h2><div class="hint">Importe la capture d’écran du tableau de plaintes envoyée par un coach : les adresses s’ajoutent dans l’appli des chauffeurs (📸 photo une seule fois, puis ⚠️ rappel à chaque passage, alerte à 50 m).</div>' +
+      '<div class="list" id="list"></div></section>' +
+      '<section class="view" id="v-planning"><div class="vt"><h2>🗓️ Secteurs sans chauffeur</h2><div class="hint" id="libresH"></div></div><div id="libresT" class="hint"></div><div id="libres"></div></section>' +
+      '<section class="view" id="v-magazines"><div class="vt"><h2>📰 Magazines à part du Seal</h2><div class="hint">Secteurs qui ont des magazines en plus sur le bon BD Media de la semaine, et la photo prise par le chauffeur au dépôt. Sans photo, le chauffeur ne peut pas démarrer le secteur.</div></div><div id="magList"></div></section>' +
+      '<section class="view" id="v-plaintes"><div class="vt"><h2>⚠️ Adresses à plainte</h2><div class="hint">Importe la capture d’écran du tableau de plaintes envoyée par un coach : les adresses s’ajoutent dans l’appli des chauffeurs (📸 photo une seule fois, puis ⚠️ rappel à chaque passage, alerte à 50 m).</div></div>' +
       '<div class="tools"><label class="btn blue" style="cursor:pointer">📷 Importer une capture<input type="file" id="plImg" accept="image/*" hidden></label><input id="plQ" type="search" placeholder="Chercher une adresse ou un secteur"></div>' +
-      '<div id="plRes"></div><div class="plg" id="plList"><div class="hint">Chargement…</div></div></main>';
+      '<div id="plRes"></div><div class="plg" id="plList"><div class="hint">Chargement…</div></div></section>' +
+      '<section class="view" id="v-tutos"><div class="vt"><h2>🎓 Tutoriels des nouveaux chauffeurs</h2><div class="hint">Active le tutoriel pour un nouveau chauffeur : le bot WhatsApp l’aide à installer et connecter les applis, puis le tutoriel complet s’affiche dans son appli Ziani Transport. Suis ici où il en est. En rouge : il a appuyé sur « J’ai un souci ». En orange : rien depuis plus de 24 h. « Relancer » lui renvoie un message pour reprendre là où il s’est arrêté.</div></div>' +
+      '<div class="tools"><select id="tuCh"><option value="">Choisir un chauffeur…</option></select><button class="btn blue" id="tuGo">📲 Activer le tutoriel</button></div><div id="tuList"><div class="hint">Chargement…</div></div></section>' +
+      '<section class="view" id="v-bonus"><div class="vt"><h2>⭐ Bonus de couverture</h2><div class="hint">Activé = bonus de 15 % à 98 %, visible seulement par ce chauffeur (« Bonus de 15 % gagné » quand il clôture à 98 % ou plus) et compté sur sa fiche de paie. Non activé = le chauffeur ne voit jamais de bonus. Dans l’appli, tout le monde voit qu’un secteur est payé à partir de 98 %.</div></div>' +
+      '<div class="drivers" id="drivers"></div></section></main>';
+    menuInit();
     $('plImg').onchange = function(){ var f = this.files && this.files[0]; this.value = ''; if (f) importer(f); };
     $('plQ').oninput = function(e){ plQ = e.target.value.toLowerCase(); renderPlaintes(); };
     chargerPlaintes();
@@ -222,7 +244,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#seg button'), function(b){ b.onclick = function(){ filtre = b.dataset.f; store('f', filtre); render(); }; });
     renderList();
     var lib = data.libres.filter(function(l){ return !st || l.sousTraitant === st; });
-    $('libresT').textContent = 'Secteurs sans chauffeur cette semaine (' + lib.length + ')';
+    $('libresT').textContent = lib.length + ' secteur' + (lib.length > 1 ? 's' : '') + ' sans chauffeur cette semaine';
     $('libresH').textContent = editable() ? 'Choisis un chauffeur pour lui donner ce secteur pour la semaine ' + data.semaine + ' uniquement.' : 'Semaine passée : lecture seule.';
     $('libres').innerHTML = lib.map(function(l){
       return '<div class="lib"><div><b>' + esc(l.nom) + '</b><br><small>' + esc(l.sousTraitant || '') + (l.retire ? (l.sousTraitant ? ' · ' : '') + 'retiré cette semaine (habituel : ' + esc(l.habituel || '—') + ')' : '') + '</small></div>' +
@@ -234,7 +256,44 @@
       return '<label class="drv"><span>' + esc(c.nom) + '</span><span class="sw"><input type="checkbox" data-id="' + c.id + '"' + (c.bonus ? ' checked' : '') + '><i></i></span></label>';
     }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#drivers input'), function(i){ i.onchange = function(){ setBonus(i); }; });
+    renderMag();
+    badge('planning', lib.length || '');
   }
+  // ---- Section Magazines : tous les secteurs avec magazines à part du Seal + photo du chauffeur ----
+  function renderMag(){
+    if (!$('magList') || !data) return;
+    var L = data.secteurs.filter(function(s){ return (s.magazines || []).length && (!st || s.sousTraitant === st); })
+      .sort(function(a, b){ return (!!a.photoMag - !!b.photoMag) || a.nom.localeCompare(b.nom); });
+    var sans = L.filter(function(s){ return !(s.photoMag && s.photoMag.url); }).length;
+    badge('magazines', sans || '');
+    $('magList').innerHTML = L.length ? '<div class="hint"><b>' + L.length + '</b> secteur' + (L.length > 1 ? 's' : '') + ' avec magazines · <b style="color:var(--red)">' + sans + '</b> sans photo</div><div class="list">' +
+      L.map(function(s){
+        var et = ETATS[s.etat] || ETATS['pas commencé'];
+        var ph = s.photoMag && s.photoMag.url ? '<a class="btn" href="' + esc(s.photoMag.url) + '" target="_blank" rel="noopener">📸 Voir la photo</a><br><small>' + hm(s.photoMag.le) + '</small>' : '<span class="tag" style="background:#fee2e2;color:#991b1b">📸 Pas de photo</span>';
+        return '<div class="mrow"><div><b>' + esc(s.nom) + '</b><br><small>' + esc(s.chauffeur || '—') + ' · <span class="tag ' + et[1] + '">' + et[0] + '</span></small></div>' +
+          '<div class="mm">' + s.magazines.map(function(x){ return esc(nomMag(x.nom)) + (x.qte ? ' <b>' + x.qte + '</b>' : ''); }).join('<br>') + '</div><div class="mp">' + ph + '</div></div>';
+      }).join('') + '</div>' : '<div class="hint">Aucun magazine à part du Seal cette semaine.</div>';
+  }
+  // ---- Menu à sections ----
+  var MENU = [['tournees', '🚚', 'Tournées'], ['planning', '🗓️', 'Sans chauffeur'], ['magazines', '📰', 'Magazines'], ['plaintes', '⚠️', 'Plaintes'], ['tutos', '🎓', 'Tutoriels'], ['bonus', '⭐', 'Bonus']];
+  var vue = (function(){ var h = (location.hash || '').slice(1), v = h || (function(){ try { return localStorage.getItem('adm_vue'); } catch (e) { return ''; } })();
+    return MENU.some(function(m){ return m[0] === v; }) ? v : 'tournees'; })();
+  function menuHtml(){ return '<nav class="menu" id="menu"><div class="in">' + MENU.map(function(m){ return '<button data-v="' + m[0] + '"><span class="mi">' + m[1] + '</span><span class="ml">' + m[2] + '</span><i class="bd" id="bd-' + m[0] + '"></i></button>'; }).join('') + '</div></nav>'; }
+  function menuInit(){
+    Array.prototype.forEach.call(document.querySelectorAll('#menu button'), function(b){ b.onclick = function(){ voir(b.dataset.v); }; });
+    function hh(){ var h = document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px'); }
+    hh(); window.addEventListener('resize', hh);
+    voir(vue, true);
+  }
+  function voir(v, init){
+    vue = v; try { localStorage.setItem('adm_vue', v); } catch (e) {}
+    if (!init) history.replaceState(null, '', '#' + v);
+    Array.prototype.forEach.call(document.querySelectorAll('#menu button'), function(b){ b.classList.toggle('on', b.dataset.v === v); });
+    Array.prototype.forEach.call(document.querySelectorAll('main .view'), function(x){ x.classList.toggle('on', x.id === 'v-' + v); });
+    var on = document.querySelector('#menu button.on'); if (on && on.scrollIntoView && !init) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+    if (!init) window.scrollTo(0, 0);
+  }
+  function badge(v, n){ var e = $('bd-' + v); if (e) { e.textContent = n; e.style.display = n ? 'inline-block' : 'none'; } }
   function renderList(){
     var ordre = { 'en cours': 0, 'rouvert': 1, 'pause': 2, 'pas commencé': 3, 'clos': 4 };
     var L = data.secteurs.filter(function(s){
@@ -254,7 +313,7 @@
         ? '<select class="' + (s.modifie ? 'mod' : '') + '" data-s="' + s.secteur + '" data-nom="' + esc(s.nom) + '" data-mod="' + (s.modifie ? 1 : 0) + '">' +
             (s.modifie ? '<option value="__defaut">↺ Habituel : ' + esc(s.habituel || 'personne') + '</option>' : '') + optionsChauffeurs(s.chauffeurId) + '</select>'
         : esc(s.chauffeur);
-      return '<div class="row"><div class="n" data-i="' + i + '"><b>' + esc(s.nom) + (s.remplacement ? ' <span class="tag t-pause">Remplacement</span>' : '') + '</b><small>' + esc(s.sousTraitant || '') + (s.kml ? '' : (s.sousTraitant ? ' · ' : '') + 'pas de carte') + '</small>' + ligneTemps(s) + '</div>' +
+      return '<div class="row"><div class="n" data-i="' + i + '"><b>' + esc(s.nom) + (s.remplacement ? ' <span class="tag t-pause">Remplacement</span>' : '') + '</b><small>' + esc(s.sousTraitant || '') + (s.kml ? '' : (s.sousTraitant ? ' · ' : '') + 'pas de carte') + '</small>' + ligneTemps(s) + ligneMag(s) + '</div>' +
         '<div class="c">' + ch + '<small>' + (s.bonus ? '<span class="tag t-bonus" style="margin:4px 4px 0 0">Bonus</span>' : '') + (s.modifie ? '<span class="tag t-mod" style="margin:4px 4px 0 0">Changé cette semaine</span>' : '') + (s.maj ? ago(s.maj) : '') + '</small></div>' +
         '<div class="p"><span class="tag ' + e[1] + '">' + e[0] + '</span><div class="bar"><i style="width:' + (p || 0) + '%;background:' + couleur(p) + '"></i></div><b style="color:' + couleur(p) + '">' + (p == null ? '–' : p + ' %') + '</b></div>' +
         '<div class="act">' + (s.etat === 'clos' ? '<button class="btn blue" data-cle="' + esc(s.cle) + '" data-nom="' + esc(s.nom) + '" data-ch="' + esc(s.chauffeur) + '">Rouvrir</button>' : '') + '</div></div>';
@@ -284,6 +343,18 @@
     var fini = !!t.fin, bh = s.bal && t.actifMin > 0 ? Math.round(s.bal / (t.actifMin / 60)) : null;
     return '<span class="tps">⏱ ' + hm(t.debut) + ' → ' + (fini ? hm(t.fin).replace(hm(t.debut).split(' ')[0] + ' ', '') : 'en cours') +
       ' · ' + duree(t.actifMin) + (t.pauseMin ? ' (+' + duree(t.pauseMin) + ' de pause)' : '') + (fini && bh ? ' · <strong>' + bh + ' boîtes/h</strong>' : '') + '</span>';
+  }
+
+  // ---- Magazines « à part du Seal » du bon + photo prise par le chauffeur au dépôt ----
+  function nomMag(n){ return String(n).replace(/\((LS|GVS)\)/gi, ' ').replace(/[()]/g, ' ').replace(/^\s*LOP\s+|\s+LOP\s*$/gi, ' ').replace(/\s+/g, ' ').trim()
+    .toLowerCase().replace(/(^|[\s-])([a-zà-ÿ])/g, function(a, b, c){ return b + c.toUpperCase(); }); }
+  function ligneMag(s){
+    var m = s.magazines || [];
+    if (!m.length) return '';
+    var ph = s.photoMag && s.photoMag.url
+      ? '<a href="' + esc(s.photoMag.url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">📸 Voir la photo</a>' + (s.photoMag.le ? ' (' + hm(s.photoMag.le) + ')' : '')
+      : '<span class="no">📸 Pas de photo</span>';
+    return '<span class="mgz">📰 ' + m.map(function(x){ return esc(nomMag(x.nom)) + (x.qte ? ' – ' + x.qte : ''); }).join(' · ') + '<br>' + ph + '</span>';
   }
 
   // ---- Tutoriels des nouveaux chauffeurs (bot WhatsApp) ----
@@ -407,13 +478,15 @@
 
   // ================= Carte d'un secteur (comme le chauffeur la voit) =================
   var R = 25, STEP = 8, DONE = 0.8, KY = 110574, KX = 70300;
-  var cmap = null, gSec, gTodo, gDone, gMe, fonds = null, fond = 'sat', carteS = null, carteTimer = null, carteFirst = true;
+  var cmap = null, gSec, gTodo, gDone, gMe, fonds = null, fond = 'plan', carteS = null, carteTimer = null, carteFirst = true;
   function chargerLeaflet(){
-    if (window.L) return Promise.resolve();
-    return new Promise(function(ok, ko){
-      var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
-      var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s);
-    });
+    if (window.L && L.gridLayer && L.gridLayer.googleMutant) return Promise.resolve();
+    function js(src){ return new Promise(function(ok, ko){ var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
+    var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
+    // Fond de carte Google Maps (Maps JavaScript API) affiché sous les rues roses / vertes de Leaflet
+    var google = new Promise(function(ok, ko){ window.__gmOk = ok; js('https://maps.googleapis.com/maps/api/js?key=AIzaSyANc6a4K-CKod72owirD4MI-y-qYWlSm9M&v=weekly&language=fr&region=BE&callback=__gmOk').catch(ko); });
+    return Promise.all([js('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'), google])
+      .then(function(){ return js('https://cdn.jsdelivr.net/npm/leaflet.gridlayer.googlemutant@0.14.1/dist/Leaflet.GoogleMutant.js'); });
   }
   function xy(p){ return [p[1] * KX, p[0] * KY]; }
   function parseKml(txt){
@@ -481,12 +554,9 @@
     cmsg('Chargement de la carte…');
     chargerLeaflet().then(function(){
       if (!cmap) {
-        cmap = L.map('cmap', { zoomControl: false, maxZoom: 20 }).setView([50.85, 4.3], 13);
-        var E = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
-        fonds = { plan: L.tileLayer(E + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: 'Tiles © Esri' }),
-          sat: L.layerGroup([L.tileLayer(E + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: 'Imagerie © Esri' }),
-            L.tileLayer(E + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19 }),
-            L.tileLayer(E + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19 })]) };
+        cmap = L.map('cmap', { zoomControl: false, maxZoom: 21 }).setView([50.85, 4.3], 13);
+        fonds = { plan: L.gridLayer.googleMutant({ type: 'roadmap', maxZoom: 21 }),
+          sat: L.gridLayer.googleMutant({ type: 'hybrid', maxZoom: 21 }) };
         fonds[fond].addTo(cmap);
         cmap.createPane('pTodo').style.zIndex = 410; cmap.createPane('pDone').style.zIndex = 430; cmap.createPane('pMe').style.zIndex = 640;
         gSec = L.layerGroup().addTo(cmap); gTodo = L.layerGroup().addTo(cmap); gDone = L.layerGroup().addTo(cmap); gMe = L.layerGroup().addTo(cmap);
@@ -508,6 +578,9 @@
       var rr = appliquerRues(k.streets, d.rues), pctCh = d.pct != null ? d.pct : s.pct;
       if (rr) r.faites = rr.faites;
       if (pctCh != null) r.pct = pctCh;   // toujours le chiffre affiché sur le téléphone du chauffeur
+      // Le téléphone n'a pas envoyé ses rues faites mais affiche 100 % : tout est fait, on affiche tout en vert
+      // (sinon le recalcul sur la trace serveur, souvent incomplète, laisse les rues en rose)
+      if (!rr && r.pct >= 100) { k.streets.forEach(function(st){ st.runs = [{ ok: true, c: st.ll }]; }); r.faites = k.streets.length; }
       if (k.poly) L.polygon(k.poly, { color:'#00c800', weight:4, fillColor:'#00c800', fillOpacity:.06, interactive:false }).addTo(gSec);
       k.streets.forEach(function(st){ st.runs.forEach(function(run){ if (run.c.length > 1)
         L.polyline(run.c, run.ok ? { pane:'pDone', color:'#16a34a', weight:11, opacity:1, lineCap:'round', lineJoin:'round' }
