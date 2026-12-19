@@ -1457,8 +1457,8 @@
       var m = String(r.etape || '').match(/^([a-z]+)_(\d+)$/), loc = ls('tuto');
       if (m && TU_BOUCLE.indexOf(m[1]) >= 0) { tuE = m[1]; tuN = +m[2]; }
       else if (r.etape === 'fin') { tuE = 'fin'; tuN = 0; }
-      else if (loc && loc.e) { tuE = loc.e; tuN = loc.n || 0; }
-      else { tuE = 'sem'; tuN = 0; tuEnvoyer(); }
+      else if (r.etape === 'sem' && loc && loc.e) { tuE = loc.e; tuN = loc.n || 0; }
+      else { tuE = 'sem'; tuN = 0; ls('tuto', null); ls('tuPacks_' + wk(), null); tuEnvoyer(); }
       tuRender();
     }).catch(function(){});
   }
