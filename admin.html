@@ -47,7 +47,7 @@
   .p b{font-variant-numeric:tabular-nums;min-width:46px;text-align:right;font-size:16px}
   .tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap}
   .t-clos{background:#dcfce7;color:#166534}.t-cours{background:#dbeafe;color:#1e40af}.t-pause{background:#fef3c7;color:#92400e}
-  .t-rouvert{background:#ede9fe;color:#5b21b6}.t-pas{background:#f1f5f9;color:var(--mut)}.t-bonus{background:#fef9c3;color:#854d0e;margin-left:4px}
+  .t-rouvert{background:#ede9fe;color:#5b21b6}.t-pas{background:#f1f5f9;color:var(--mut)}.t-sans{background:#fee2e2;color:#b91c1c}select.vide{border-color:#fca5a5;color:#b91c1c;font-weight:600}.t-bonus{background:#fef9c3;color:#854d0e;margin-left:4px}
   .act{display:flex;gap:6px;align-items:center;justify-content:flex-end}
   .btn{border:0;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;background:var(--soft);color:var(--ink)}
   .btn.blue{background:var(--blue);color:#fff}
@@ -204,7 +204,7 @@
     if (h < 24) return 'il y a ' + h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); return 'il y a ' + Math.floor(h / 24) + ' j';
   }
   function couleur(p){ return p == null ? '#cbd5e1' : (p < PAYE ? 'var(--red)' : (p < B10 ? 'var(--amber)' : 'var(--green)')); }
-  var ETATS = { 'clos': ['Clôturé', 't-clos'], 'en cours': ['En cours', 't-cours'], 'pause': ['En pause', 't-pause'], 'rouvert': ['Rouvert', 't-rouvert'], 'pas commencé': ['Pas commencé', 't-pas'] };
+  var ETATS = { 'clos': ['Clôturé', 't-clos'], 'en cours': ['En cours', 't-cours'], 'pause': ['En pause', 't-pause'], 'rouvert': ['Rouvert', 't-rouvert'], 'pas commencé': ['Pas commencé', 't-pas'], 'sans chauffeur': ['Sans chauffeur', 't-sans'] };
   function shell(){
     if ($('list')) return;
     $app.innerHTML = '<header><div class="in"><img class="brand" src="logo-blanc.png" alt="Ziani Transport"><h1>Suivi des tournées <small id="sub"></small></h1>' +
@@ -214,7 +214,6 @@
       '<div class="tiles" id="tiles"></div>' +
       '<div class="tools"><div class="seg" id="seg"></div><select id="st"></select><input id="q" type="search" placeholder="Chercher un secteur ou un chauffeur"></div>' +
       '<div class="list" id="list"></div></section>' +
-      '<section class="view" id="v-planning"><div class="vt"><h2>🗓️ Secteurs sans chauffeur</h2><div class="hint" id="libresH"></div></div><div id="libresT" class="hint"></div><div id="libres"></div></section>' +
       '<section class="view" id="v-magazines"><div class="vt"><h2>📰 Magazines à part du Seal</h2><div class="hint">Secteurs qui ont des magazines en plus sur le bon BD Media de la semaine, et la photo prise par le chauffeur au dépôt. Sans photo, le chauffeur ne peut pas démarrer le secteur.</div></div><div id="magList"></div></section>' +
       '<section class="view" id="v-plaintes"><div class="vt"><h2>⚠️ Adresses à plainte</h2><div class="hint">Importe la capture d’écran du tableau de plaintes envoyée par un coach : les adresses s’ajoutent dans l’appli des chauffeurs (📸 photo une seule fois, puis ⚠️ rappel à chaque passage, alerte à 50 m).</div></div>' +
       '<div class="tools"><label class="btn blue" style="cursor:pointer">📷 Importer une capture<input type="file" id="plImg" accept="image/*" hidden></label><input id="plQ" type="search" placeholder="Chercher une adresse ou un secteur"></div>' +
@@ -257,35 +256,27 @@
     shell();
     $('sub').textContent = 'Semaine ' + data.semaine + ' · du ' + data.debut.split('-').reverse().slice(0, 2).join('/') + ' au ' + data.fin.split('-').reverse().slice(0, 2).join('/') +
       ' · mis à jour ' + new Date(data.maj).toLocaleTimeString('fr-BE', { hour:'2-digit', minute:'2-digit' });
-    var S = data.secteurs, n = S.length, clos = S.filter(function(s){ return s.etat === 'clos'; }).length,
+    var S = data.secteurs, sansCh = S.filter(function(s){ return !s.chauffeurId; }).length, n = S.length - sansCh, clos = S.filter(function(s){ return s.etat === 'clos'; }).length,
         actifs = S.filter(function(s){ return s.etat === 'en cours' || s.etat === 'rouvert'; }).length,
         withP = S.filter(function(s){ return s.pct != null; }), moy = withP.length ? Math.round(withP.reduce(function(a, s){ return a + s.pct; }, 0) / withP.length) : null;
     $('tiles').innerHTML =
       '<div class="tile"><b>' + n + '</b><span>secteurs attribués</span></div>' +
+      '<div class="tile"><b style="color:' + (sansCh ? 'var(--red)' : 'inherit') + '">' + sansCh + '</b><span>sans chauffeur</span></div>' +
       '<div class="tile"><b style="color:var(--blue)">' + actifs + '</b><span>en cours' + (w === 0 ? ' maintenant' : '') + '</span></div>' +
       '<div class="tile"><b style="color:var(--green)">' + clos + '</b><span>clôturés</span></div>' +
       '<div class="tile"><b>' + (moy == null ? '–' : moy + ' %') + '</b><span>avancement moyen</span></div>';
-    var sts = {}; S.concat(data.libres).forEach(function(s){ if (s.sousTraitant) sts[s.sousTraitant] = 1; });
+    var sts = {}; S.forEach(function(s){ if (s.sousTraitant) sts[s.sousTraitant] = 1; });
     $('st').innerHTML = '<option value="">Tous les sous-traitants</option>' + Object.keys(sts).sort().map(function(k){ return '<option' + (k === st ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('');
-    var F = [['tous', 'Tous'], ['actifs', 'En cours'], ['clos', 'Clôturés'], ['pas', 'Pas commencés'], ['mod', 'Modifiés']];
+    var F = [['tous', 'Tous'], ['actifs', 'En cours'], ['clos', 'Clôturés'], ['pas', 'Pas commencés'], ['sans', 'Sans chauffeur'], ['mod', 'Modifiés']];
     $('seg').innerHTML = F.map(function(f){ return '<button data-f="' + f[0] + '" class="' + (filtre === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#seg button'), function(b){ b.onclick = function(){ filtre = b.dataset.f; store('f', filtre); render(); }; });
     renderList();
-    var lib = data.libres.filter(function(l){ return !st || l.sousTraitant === st; });
-    $('libresT').textContent = lib.length + ' secteur' + (lib.length > 1 ? 's' : '') + ' sans chauffeur cette semaine';
-    $('libresH').textContent = editable() ? 'Choisis un chauffeur pour lui donner ce secteur pour la semaine ' + data.semaine + ' uniquement.' : 'Semaine passée : lecture seule.';
-    $('libres').innerHTML = lib.map(function(l){
-      return '<div class="lib"><div><b>' + esc(l.nom) + '</b><br><small>' + esc(l.sousTraitant || '') + (l.retire ? (l.sousTraitant ? ' · ' : '') + 'retiré cette semaine (habituel : ' + esc(l.habituel || '—') + ')' : '') + '</small></div>' +
-        (editable() ? '<select data-s="' + l.secteur + '" data-nom="' + esc(l.nom) + '" data-mod="' + (l.retire ? 1 : 0) + '"><option value="">Affecter…</option>' +
-          (l.retire ? '<option value="__defaut">↺ Remettre le chauffeur habituel</option>' : '') + optionsChauffeurs('__x').replace('<option value="__none">— Personne —</option>', '') + '</select>' : '') + '</div>';
-    }).join('') || '<div class="hint">Aucun.</div>';
-    Array.prototype.forEach.call(document.querySelectorAll('#libres select'), function(sel){ sel.onchange = function(){ if (sel.value) affecter(sel); }; });
     $('drivers').innerHTML = data.chauffeurs.filter(function(c){ return !/^test /i.test(c.nom); }).map(function(c){
       return '<label class="drv"><span>' + esc(c.nom) + '</span><span class="sw"><input type="checkbox" data-id="' + c.id + '"' + (c.bonus ? ' checked' : '') + '><i></i></span></label>';
     }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#drivers input'), function(i){ i.onchange = function(){ setBonus(i); }; });
     renderMag();
-    badge('planning', lib.length || '');
+    badge('tournees', sansCh || '');
   }
   // ---- Section Magazines : tous les secteurs avec magazines à part du Seal + photo du chauffeur ----
   function renderMag(){
@@ -303,7 +294,7 @@
       }).join('') + '</div>' : '<div class="hint">Aucun magazine à part du Seal cette semaine.</div>';
   }
   // ---- Menu à sections ----
-  var MENU = [['tournees', '🚚', 'Tournées'], ['planning', '🗓️', 'Sans chauffeur'], ['magazines', '📰', 'Magazines'], ['plaintes', '⚠️', 'Plaintes'], ['tutos', '🎓', 'Tutoriels'], ['bonus', '⭐', 'Bonus'], ['proposition', '📄', 'Proposition']];
+  var MENU = [['tournees', '🚚', 'Tournées'], ['magazines', '📰', 'Magazines'], ['plaintes', '⚠️', 'Plaintes'], ['tutos', '🎓', 'Tutoriels'], ['bonus', '⭐', 'Bonus'], ['proposition', '📄', 'Proposition']];
   var vue = (function(){ var h = (location.hash || '').slice(1), v = h || (function(){ try { return localStorage.getItem('adm_vue'); } catch (e) { return ''; } })();
     return MENU.some(function(m){ return m[0] === v; }) ? v : 'tournees'; })();
   function menuHtml(){ return '<nav class="menu" id="menu"><div class="in">' + MENU.map(function(m){ return '<button data-v="' + m[0] + '"><span class="mi">' + m[1] + '</span><span class="ml">' + m[2] + '</span><i class="bd" id="bd-' + m[0] + '"></i></button>'; }).join('') + '</div></nav>'; }
@@ -324,12 +315,13 @@
   }
   function badge(v, n){ var e = $('bd-' + v); if (e) { e.textContent = n; e.style.display = n ? 'inline-block' : 'none'; } }
   function renderList(){
-    var ordre = { 'en cours': 0, 'rouvert': 1, 'pause': 2, 'pas commencé': 3, 'clos': 4 };
+    var ordre = { 'en cours': 0, 'rouvert': 1, 'pause': 2, 'pas commencé': 3, 'sans chauffeur': 4, 'clos': 5 };
     var L = data.secteurs.filter(function(s){
       if (st && s.sousTraitant !== st) return false;
       if (filtre === 'actifs' && !(s.etat === 'en cours' || s.etat === 'pause' || s.etat === 'rouvert')) return false;
       if (filtre === 'clos' && s.etat !== 'clos') return false;
       if (filtre === 'pas' && s.etat !== 'pas commencé') return false;
+      if (filtre === 'sans' && s.chauffeurId) return false;
       if (filtre === 'mod' && !s.modifie) return false;
       if (q && (s.nom + ' ' + s.chauffeur).toLowerCase().indexOf(q) < 0) return false;
       return true;
@@ -339,16 +331,16 @@
     el.innerHTML = L.map(function(s, i){
       var e = ETATS[s.etat] || [s.etat, 't-pas'], p = s.pct;
       var ch = editable()
-        ? '<select class="' + (s.modifie ? 'mod' : '') + '" data-s="' + s.secteur + '" data-nom="' + esc(s.nom) + '" data-mod="' + (s.modifie ? 1 : 0) + '">' +
-            (s.modifie ? '<option value="__defaut">↺ Habituel : ' + esc(s.habituel || 'personne') + '</option>' : '') + optionsChauffeurs(s.chauffeurId) + '</select>'
-        : esc(s.chauffeur);
+        ? '<select class="' + (s.modifie ? 'mod' : '') + (s.chauffeurId ? '' : ' vide') + '" data-vide="' + (s.chauffeurId ? 0 : 1) + '" data-s="' + s.secteur + '" data-nom="' + esc(s.nom) + '" data-mod="' + (s.modifie ? 1 : 0) + '">' +
+            (s.modifie ? '<option value="__defaut">↺ Habituel : ' + esc(s.habituel || 'personne') + '</option>' : '') + optionsChauffeurs(s.chauffeurId).replace('>— Personne —<', s.chauffeurId ? '>— Personne —<' : '>Affecter un chauffeur…<') + '</select>'
+        : esc(s.chauffeur || 'Sans chauffeur');
       return '<div class="row"><div class="n" data-i="' + i + '"><b>' + esc(s.nom) + (s.remplacement ? ' <span class="tag t-pause">Remplacement</span>' : '') + '</b><small>' + esc(s.sousTraitant || '') + (s.kml ? '' : (s.sousTraitant ? ' · ' : '') + 'pas de carte') + '</small>' + ligneTemps(s) + ligneMag(s) + '</div>' +
         '<div class="c">' + ch + '<small>' + (s.bonus ? '<span class="tag t-bonus" style="margin:4px 4px 0 0">Bonus</span>' : '') + (s.modifie ? '<span class="tag t-mod" style="margin:4px 4px 0 0">Changé cette semaine</span>' : '') + (s.maj ? ago(s.maj) : '') + '</small></div>' +
         '<div class="p"><span class="tag ' + e[1] + '">' + e[0] + '</span><div class="bar"><i style="width:' + (p || 0) + '%;background:' + couleur(p) + '"></i></div><b style="color:' + couleur(p) + '">' + (p == null ? '–' : p + ' %') + '</b></div>' +
         '<div class="act">' + (s.etat === 'clos' ? '<button class="btn blue" data-cle="' + esc(s.cle) + '" data-nom="' + esc(s.nom) + '" data-ch="' + esc(s.chauffeur) + '">Rouvrir</button>' : '') + '</div></div>';
     }).join('');
     Array.prototype.forEach.call(el.querySelectorAll('button[data-cle]'), function(b){ b.onclick = function(){ rouvrir(b); }; });
-    Array.prototype.forEach.call(el.querySelectorAll('.c select'), function(sel){ sel.onchange = function(){ affecter(sel); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('.c select'), function(sel){ sel.onchange = function(){ if (sel.value === '__none' && sel.dataset.vide === '1') return; affecter(sel); }; });
     Array.prototype.forEach.call(el.querySelectorAll('.n'), function(n){ n.onclick = function(){ ouvrirCarte(L[+n.dataset.i]); }; });
   }
   // ---- Temps des secteurs (admins seulement) : début, fin, durée sans les pauses, boîtes par heure (BAL du secteur) ----
@@ -784,7 +776,7 @@
   function ouvrirCarte(s){
     carteS = s; carteFirst = true;
     $('carte').classList.add('on');
-    $('ctitre').textContent = s.nom; $('csub').textContent = s.chauffeur + ' · semaine ' + data.semaine;
+    $('ctitre').textContent = s.nom; $('csub').textContent = (s.chauffeur || 'Sans chauffeur') + ' · semaine ' + data.semaine;
     $('cpct').textContent = '…'; $('cpct').style.color = '';
     cmsg('Chargement de la carte…');
     chargerLeaflet().then(function(){
