@@ -222,9 +222,9 @@
       '<div class="tools"><select id="tuCh"><option value="">Choisir un chauffeur…</option></select><button class="btn blue" id="tuGo">📲 Activer le tutoriel</button></div><div id="tuList"><div class="hint">Chargement…</div></div></section>' +
       '<section class="view" id="v-bonus"><div class="vt"><h2>⭐ Bonus de couverture</h2><div class="hint">Activé = bonus de 15 % à 98 %, visible seulement par ce chauffeur (« Bonus de 15 % gagné » quand il clôture à 98 % ou plus) et compté sur sa fiche de paie. Non activé = le chauffeur ne voit jamais de bonus. Dans l’appli, tout le monde voit qu’un secteur est payé à partir de 98 %.</div></div>' +
       '<div class="drivers" id="drivers"></div></section>' +
-      '<section class="view" id="v-proposition"><div class="vt"><h2>📄 Proposition de secteurs</h2><div class="hint">Coche les secteurs (bons BD Media de la semaine choisie en haut), tape le prix par boîte et la commune de départ du chauffeur, puis génère le PDF. Les km et le temps de route viennent de Google Maps (départ → dépôt → secteurs → retour), le carburant (diesel ou essence 95) au prix maximum officiel du jour, 6,5 L/100 km. Le PDF a toujours la même mise en page.</div></div>' +
+      '<section class="view" id="v-proposition"><div class="vt"><h2>📄 Proposition de secteurs</h2><div class="hint">Coche les secteurs (bons BD Media de la semaine choisie en haut), tape le prix par boîte et le code postal de départ du chauffeur, puis génère le PDF. Les km et le temps de route viennent de Google Maps (départ → dépôt → secteurs → retour), le carburant (diesel ou essence 95) au prix maximum officiel du jour, 6,5 L/100 km. Le PDF a toujours la même mise en page.</div></div>' +
       '<div class="prf"><label>Prix par boîte (€)<input id="prPrix" inputmode="decimal" placeholder="ex. 0,13"></label>' +
-      '<label>Commune de départ<input id="prCommune" placeholder="ex. Anderlecht"></label>' +
+      '<label>Code postal de départ<input id="prCommune" inputmode="numeric" maxlength="4" placeholder="ex. 1070"></label>' +
       '<label>Dépôt (commune)<input id="prDepot" placeholder="ex. Peer"><small id="prDepotH"></small></label>' +
       '<label>Carburant<select id="prCarbu" style="border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-weight:500;background:#fff"><option value="diesel">Diesel</option><option value="essence">Essence 95</option></select></label>' +
       '<label>Prix du litre (€/L)<input id="prDiesel" inputmode="decimal" placeholder="ex. 2,110"><small id="prDieselH"></small></label>' +
@@ -592,9 +592,9 @@
     return gmP;
   }
   function calculerTrajet(){
-    var C = choisis(), dep = $('prCommune').value.trim();
+    var C = choisis(), dep = $('prCommune').value.replace(/\D/g, '');
     if (!C.length) return Promise.reject(new Error('Coche au moins un secteur'));
-    if (!dep) return Promise.reject(new Error('Tape la commune de départ du chauffeur'));
+    if (!/^[1-9]\d{3}$/.test(dep)) return Promise.reject(new Error('Tape le code postal de départ du chauffeur (4 chiffres, ex. 1070)'));
     var depot = $('prDepot').value.trim(), vus = {}, arrets = [];
     if (depot) arrets.push(depot + ', Belgique');
     C.forEach(function(s){ var l = localite(s.nom); if (l && !vus[l.toLowerCase()]) { vus[l.toLowerCase()] = 1; arrets.push(l + ', Belgique'); } });
@@ -633,7 +633,7 @@
           console.warn('Directions API :', e2);
           if (/DENIED|PERMISSION|403|not authorized|not enabled/i.test(String(e1 && (e1.message || e1)) + ' ' + String(e2 && e2.message)))
             throw new Error('Google Maps refuse le calcul d’itinéraire : il faut activer « Routes API » sur la clé Google Maps (console Google Cloud).');
-          throw new Error('Google Maps n’a pas trouvé l’itinéraire. Vérifie la commune de départ et le dépôt.');
+          throw new Error('Google Maps n’a pas trouvé l’itinéraire. Vérifie le code postal de départ et le dépôt.');
         });
       });
     });
@@ -646,7 +646,7 @@
     if (!(diesel > 0.5 && diesel < 5)) return toast('Tape le prix du litre de carburant');
     var carbu = { nom: $('prCarbu').value === 'essence' ? 'Essence 95' : 'Diesel', officiel: !$('prDiesel').dataset.touche };
     var b = $('prGo'); b.disabled = true; b.textContent = 'Calcul du trajet…';
-    var t = pr.trajet && pr.trajet.depart === $('prCommune').value.trim() ? Promise.resolve(pr.trajet) : calculerTrajet();
+    var t = pr.trajet && pr.trajet.depart === $('prCommune').value.replace(/\D/g, '') ? Promise.resolve(pr.trajet) : calculerTrajet();
     t.then(function(tr){ renderPropo(); b.textContent = 'Création du PDF…'; return chargerJsPdf().then(function(){ return dessinerPdf(C, prix, diesel, tr, carbu); }); })
       .catch(function(e){ toast(e.message || 'Échec'); })
       .then(function(){ b.disabled = false; b.textContent = '📄 Générer le PDF'; });
@@ -695,12 +695,12 @@
     // Temps
     titre('Temps estimé');
     tableau([['Rythme rapide (' + CADENCE_MAX + ' boîtes/h)', env(dureeTxt(tot / CADENCE_MAX * 60))], ['Rythme normal (' + CADENCE_MIN + ' boîtes/h)', env(dureeTxt(tot / CADENCE_MIN * 60))]]);
-    note('Plus environ ' + dureeTxt(tr.minSens) + ' de route dans chaque sens depuis ' + tr.depart + '. Tournée prévue en 1 seule journée.');
+    note('Plus environ ' + dureeTxt(tr.minSens) + ' de route dans chaque sens depuis le ' + tr.depart + '. Tournée prévue en 1 seule journée.');
     // Essence
     titre('Coût essence (estimation)');
     tableau([['Trajet ' + tr.depart + ' - dépôt - secteurs - retour (Google Maps)', env(tr.kmRoute + ' km')], ['Déplacements dans les secteurs', env(kmSect + ' km')],
       ['Consommation (' + k1(CONSO) + ' L/100 km)', env(k1(litres) + ' L')], [carbu.nom + ' (' + (carbu.officiel ? 'prix max. ' : '') + diesel.toFixed(3).replace('.', ',') + ' €/L)', env(Math.round(ess) + ' €')]], true);
-    note('Estimation au départ de ' + tr.depart + ' ; le coût réel dépend du véhicule et de la station.');
+    note('Estimation au départ du ' + tr.depart + ' ; le coût réel dépend du véhicule et de la station.');
     // Net
     titre('Net estimé');
     tableau([[eur(paie) + ' - ' + Math.round(ess) + ' € d\'essence', env(Math.round(net) + ' €')]], true);

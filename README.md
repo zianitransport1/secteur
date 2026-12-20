@@ -46,5 +46,5 @@ Serveur : workflow n8n « Ma tournée — Suivi en direct & admin » (webhook `t
 Génère le PDF de proposition envoyé aux chauffeurs, toujours avec la même mise en page (fonction `dessinerPdf` dans `admin.html`,
 à ne pas modifier sans accord). Secteurs = bons BD Media de la semaine choisie (workflow n8n « Ma tournée — Propositions (admin) »,
 webhook `tournee-proposition`, qui donne aussi le prix maximum officiel du diesel B7 et de l’essence 95 E10 via fuel-prices.eu).
-Prix par boîte et commune de départ tapés à chaque fois ; km et temps de route calculés par Google Maps (départ → dépôt → secteurs → retour)
+Prix par boîte et code postal de départ tapés à chaque fois ; km et temps de route calculés par Google Maps (Routes API) (départ → dépôt → secteurs → retour)
 + 8 km par secteur ; consommation 6,5 L/100 km ; temps de distribution à 200 et 150 boîtes/h.
