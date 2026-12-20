@@ -222,11 +222,12 @@
       '<div class="tools"><select id="tuCh"><option value="">Choisir un chauffeur…</option></select><button class="btn blue" id="tuGo">📲 Activer le tutoriel</button></div><div id="tuList"><div class="hint">Chargement…</div></div></section>' +
       '<section class="view" id="v-bonus"><div class="vt"><h2>⭐ Bonus de couverture</h2><div class="hint">Activé = bonus de 15 % à 98 %, visible seulement par ce chauffeur (« Bonus de 15 % gagné » quand il clôture à 98 % ou plus) et compté sur sa fiche de paie. Non activé = le chauffeur ne voit jamais de bonus. Dans l’appli, tout le monde voit qu’un secteur est payé à partir de 98 %.</div></div>' +
       '<div class="drivers" id="drivers"></div></section>' +
-      '<section class="view" id="v-proposition"><div class="vt"><h2>📄 Proposition de secteurs</h2><div class="hint">Coche les secteurs (bons BD Media de la semaine choisie en haut), tape le prix par boîte et la commune de départ du chauffeur, puis génère le PDF. Les km et le temps de route viennent de Google Maps (départ → dépôt → secteurs → retour), le diesel au prix maximum officiel du jour, 6,5 L/100 km. Le PDF a toujours la même mise en page.</div></div>' +
+      '<section class="view" id="v-proposition"><div class="vt"><h2>📄 Proposition de secteurs</h2><div class="hint">Coche les secteurs (bons BD Media de la semaine choisie en haut), tape le prix par boîte et la commune de départ du chauffeur, puis génère le PDF. Les km et le temps de route viennent de Google Maps (départ → dépôt → secteurs → retour), le carburant (diesel ou essence 95) au prix maximum officiel du jour, 6,5 L/100 km. Le PDF a toujours la même mise en page.</div></div>' +
       '<div class="prf"><label>Prix par boîte (€)<input id="prPrix" inputmode="decimal" placeholder="ex. 0,13"></label>' +
       '<label>Commune de départ<input id="prCommune" placeholder="ex. Anderlecht"></label>' +
       '<label>Dépôt (commune)<input id="prDepot" placeholder="ex. Peer"><small id="prDepotH"></small></label>' +
-      '<label>Diesel (€/L)<input id="prDiesel" inputmode="decimal" placeholder="ex. 2,110"><small id="prDieselH"></small></label>' +
+      '<label>Carburant<select id="prCarbu" style="border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-weight:500;background:#fff"><option value="diesel">Diesel</option><option value="essence">Essence 95</option></select></label>' +
+      '<label>Prix du litre (€/L)<input id="prDiesel" inputmode="decimal" placeholder="ex. 2,110"><small id="prDieselH"></small></label>' +
       '<div class="full hint" id="prSel" style="margin:0"></div><div class="full hint" id="prTrajet" style="margin:0"></div>' +
       '<div class="acts"><button class="btn blue" id="prGo">📄 Générer le PDF</button><button class="btn" id="prCalc">🧭 Calculer le trajet</button><button class="btn" id="prVide">Tout décocher</button></div></div>' +
       '<div class="tools"><input id="prQ" type="search" placeholder="Chercher un secteur ou un dépôt"></div><div id="prList"><div class="hint">Chargement…</div></div></section></main>';
@@ -543,11 +544,15 @@
     propoCall({ w: ww }).then(function(d){
       if (ww !== w) return;
       pr.liste = d.secteurs || []; pr.semaine = d.semaine; pr.charge = true;
-      pr.diesel = d.diesel || {};
-      if (pr.diesel.prix && !$('prDiesel').dataset.touche) $('prDiesel').value = pr.diesel.prix.toFixed(3);
-      $('prDieselH').textContent = pr.diesel.prix ? 'Prix maximum officiel en vigueur depuis le ' + String(pr.diesel.depuis).split('-').reverse().join('/') : 'Prix officiel introuvable : tape-le.';
+      pr.prix = { diesel: d.diesel || {}, essence: d.essence || {} };
+      majPrixCarbu();
       renderPropo();
     }).catch(function(){ $('prList').innerHTML = '<div class="hint">Impossible de charger les bons. <button class="btn" id="prRe">Réessayer</button></div>'; $('prRe').onclick = function(){ chargerPropo(true); }; });
+  }
+  function majPrixCarbu(){
+    var c = (pr.prix || {})[$('prCarbu').value] || {};
+    if (c.prix && !$('prDiesel').dataset.touche) $('prDiesel').value = c.prix.toFixed(3);
+    $('prDieselH').textContent = c.prix ? 'Prix maximum officiel en vigueur depuis le ' + String(c.depuis).split('-').reverse().join('/') : 'Prix officiel introuvable : tape-le.';
   }
   function choisis(){ return pr.liste.filter(function(s){ return pr.sel[s.bon]; }); }
   function nb(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
@@ -613,10 +618,11 @@
     var C = choisis(), prix = nombre('prPrix'), diesel = nombre('prDiesel');
     if (!C.length) return toast('Coche au moins un secteur');
     if (!(prix > 0 && prix < 1)) return toast('Tape le prix par boîte (ex. 0,13)');
-    if (!(diesel > 0.5 && diesel < 5)) return toast('Tape le prix du diesel');
+    if (!(diesel > 0.5 && diesel < 5)) return toast('Tape le prix du litre de carburant');
+    var carbu = { nom: $('prCarbu').value === 'essence' ? 'Essence 95' : 'Diesel', officiel: !$('prDiesel').dataset.touche };
     var b = $('prGo'); b.disabled = true; b.textContent = 'Calcul du trajet…';
     var t = pr.trajet && pr.trajet.depart === $('prCommune').value.trim() ? Promise.resolve(pr.trajet) : calculerTrajet();
-    t.then(function(tr){ renderPropo(); b.textContent = 'Création du PDF…'; return chargerJsPdf().then(function(){ return dessinerPdf(C, prix, diesel, tr); }); })
+    t.then(function(tr){ renderPropo(); b.textContent = 'Création du PDF…'; return chargerJsPdf().then(function(){ return dessinerPdf(C, prix, diesel, tr, carbu); }); })
       .catch(function(e){ toast(e.message || 'Échec'); })
       .then(function(){ b.disabled = false; b.textContent = '📄 Générer le PDF'; });
   }
@@ -625,7 +631,8 @@
     return new Promise(function(ok, ko){ var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload = ok; s.onerror = function(){ ko(new Error('Impossible de charger le générateur PDF')); }; document.head.appendChild(s); });
   }
   // ---- Mise en page FIXE du PDF : ne pas modifier sans l'accord de Mohamed ----
-  function dessinerPdf(C, prix, diesel, tr){
+  function dessinerPdf(C, prix, diesel, tr, carbu){
+    carbu = carbu || { nom: 'Diesel', officiel: true };
     var doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' });
     var X = 20, W = 170, y = 22, BLEU = [56, 182, 255], GRIS = [100, 116, 139], LIGNE = [221, 221, 221], FOND = [234, 246, 255];
     var tot = C.reduce(function(a, s){ return a + s.boites; }, 0), paie = tot * prix;
@@ -667,7 +674,7 @@
     // Essence
     titre('Coût essence (estimation)');
     tableau([['Trajet ' + tr.depart + ' - dépôt - secteurs - retour (Google Maps)', env(tr.kmRoute + ' km')], ['Déplacements dans les secteurs', env(kmSect + ' km')],
-      ['Consommation (' + k1(CONSO) + ' L/100 km)', env(k1(litres) + ' L')], ['Diesel (prix max. ' + diesel.toFixed(3).replace('.', ',') + ' €/L)', env(Math.round(ess) + ' €')]], true);
+      ['Consommation (' + k1(CONSO) + ' L/100 km)', env(k1(litres) + ' L')], [carbu.nom + ' (' + (carbu.officiel ? 'prix max. ' : '') + diesel.toFixed(3).replace('.', ',') + ' €/L)', env(Math.round(ess) + ' €')]], true);
     note('Estimation au départ de ' + tr.depart + ' ; le coût réel dépend du véhicule et de la station.');
     // Net
     titre('Net estimé');
@@ -696,6 +703,7 @@
   function initPropo(){
     $('prQ').oninput = function(e){ pr.q = e.target.value.toLowerCase(); renderPropo(); };
     $('prDiesel').oninput = function(){ this.dataset.touche = 1; };
+    $('prCarbu').onchange = function(){ $('prDiesel').dataset.touche = ''; majPrixCarbu(); };
     $('prDepot').oninput = function(){ this.dataset.touche = this.value ? 1 : ''; pr.trajet = null; renderPropo(); };
     $('prCommune').oninput = function(){ pr.trajet = null; renderPropo(); };
     $('prCalc').onclick = function(){ var b = this; b.disabled = true; calculerTrajet().then(renderPropo).catch(function(e){ toast(e.message); }).then(function(){ b.disabled = false; }); };
