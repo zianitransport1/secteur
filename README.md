@@ -40,3 +40,11 @@ Une version TestFlight expire après 90 jours : relancer le workflow pour en pub
 bonus par chauffeur (synchronisé avec la case « Bonus couverture » de Notion) et réouverture d'un secteur clôturé.
 Protégée par un code administrateur (demandé à la première ouverture, puis mémorisé sur l'appareil).
 Serveur : workflow n8n « Ma tournée — Suivi en direct & admin » (webhook `tournee-suivi`), table « Avancement tournées ».
+
+### Proposition de secteurs (onglet « 📄 Proposition »)
+
+Génère le PDF de proposition envoyé aux chauffeurs, toujours avec la même mise en page (fonction `dessinerPdf` dans `admin.html`,
+à ne pas modifier sans accord). Secteurs = bons BD Media de la semaine choisie (workflow n8n « Ma tournée — Propositions (admin) »,
+webhook `tournee-proposition`, qui donne aussi le prix maximum officiel du diesel B7 via fuel-prices.eu).
+Prix par boîte et commune de départ tapés à chaque fois ; km et temps de route calculés par Google Maps (départ → dépôt → secteurs → retour)
++ 8 km par secteur ; consommation 6,5 L/100 km ; temps de distribution à 200 et 150 boîtes/h.

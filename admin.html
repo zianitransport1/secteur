@@ -133,6 +133,19 @@
   .tuph a.ph img{display:block;width:150px;height:110px;object-fit:cover;background:#e2e8f0}
   .tuph a.ph span{display:block;padding:5px 7px}.tuph .ko{color:var(--red);font-weight:700}.tuph .okk{color:var(--green);font-weight:700}
   .btn.del{color:var(--red)}
+  .prf{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(15,23,42,.06);margin-bottom:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .prf label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--mut)}
+  .prf input{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-weight:500;color:var(--ink);min-width:0;width:100%}
+  .prf label{min-width:0}
+  .prf small{font-weight:500;font-size:12px;color:var(--mut)}
+  .prf .full{grid-column:1/-1}
+  .prf .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .prs{background:#fff;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;margin-top:6px;box-shadow:0 1px 3px rgba(15,23,42,.06);cursor:pointer}
+  .prs.on{outline:2px solid var(--brand)}
+  .prs input{width:20px;height:20px;flex:none}
+  .prs span{flex:1;min-width:0}.prs small{display:block;color:var(--mut)}
+  .prs em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  @media (max-width:700px){.prf{grid-template-columns:1fr 1fr}}
   @media (max-width:760px){
     .tiles{grid-template-columns:repeat(2,1fr)}
     .row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n act" "c c" "p p";gap:8px}
@@ -209,17 +222,26 @@
       '<section class="view" id="v-tutos"><div class="vt"><h2>🎓 Tutoriels des nouveaux chauffeurs</h2><div class="hint">Active le tutoriel pour un nouveau chauffeur : le bot WhatsApp l’aide à installer et connecter les applis, puis le tutoriel complet s’affiche dans son appli Ziani Transport. Suis ici où il en est. En rouge : il a appuyé sur « J’ai un souci ». En orange : rien depuis plus de 24 h. « Relancer » lui renvoie un message pour reprendre là où il s’est arrêté. « 📸 Photos » montre les photos prises aux 3 contrôles (heure de début, étiquette, suppléments). « 🗑 Supprimer » le retire des tutoriels, même en plein tuto.</div></div>' +
       '<div class="tools"><select id="tuCh"><option value="">Choisir un chauffeur…</option></select><button class="btn blue" id="tuGo">📲 Activer le tutoriel</button></div><div id="tuList"><div class="hint">Chargement…</div></div></section>' +
       '<section class="view" id="v-bonus"><div class="vt"><h2>⭐ Bonus de couverture</h2><div class="hint">Activé = bonus de 15 % à 98 %, visible seulement par ce chauffeur (« Bonus de 15 % gagné » quand il clôture à 98 % ou plus) et compté sur sa fiche de paie. Non activé = le chauffeur ne voit jamais de bonus. Dans l’appli, tout le monde voit qu’un secteur est payé à partir de 98 %.</div></div>' +
-      '<div class="drivers" id="drivers"></div></section></main>';
+      '<div class="drivers" id="drivers"></div></section>' +
+      '<section class="view" id="v-proposition"><div class="vt"><h2>📄 Proposition de secteurs</h2><div class="hint">Coche les secteurs (bons BD Media de la semaine choisie en haut), tape le prix par boîte et la commune de départ du chauffeur, puis génère le PDF. Les km et le temps de route viennent de Google Maps (départ → dépôt → secteurs → retour), le diesel au prix maximum officiel du jour, 6,5 L/100 km. Le PDF a toujours la même mise en page.</div></div>' +
+      '<div class="prf"><label>Prix par boîte (€)<input id="prPrix" inputmode="decimal" placeholder="ex. 0,13"></label>' +
+      '<label>Commune de départ<input id="prCommune" placeholder="ex. Anderlecht"></label>' +
+      '<label>Dépôt (commune)<input id="prDepot" placeholder="ex. Peer"><small id="prDepotH"></small></label>' +
+      '<label>Diesel (€/L)<input id="prDiesel" inputmode="decimal" placeholder="ex. 2,110"><small id="prDieselH"></small></label>' +
+      '<div class="full hint" id="prSel" style="margin:0"></div><div class="full hint" id="prTrajet" style="margin:0"></div>' +
+      '<div class="acts"><button class="btn blue" id="prGo">📄 Générer le PDF</button><button class="btn" id="prCalc">🧭 Calculer le trajet</button><button class="btn" id="prVide">Tout décocher</button></div></div>' +
+      '<div class="tools"><input id="prQ" type="search" placeholder="Chercher un secteur ou un dépôt"></div><div id="prList"><div class="hint">Chargement…</div></div></section></main>';
     menuInit();
     $('plImg').onchange = function(){ var f = this.files && this.files[0]; this.value = ''; if (f) importer(f); };
     $('plQ').oninput = function(e){ plQ = e.target.value.toLowerCase(); renderPlaintes(); };
     chargerPlaintes();
     $('tuGo').onclick = lancerTuto;
+    initPropo();
     chargerTutos();
     $('wk').innerHTML = WEEKS.map(function(o){ var s = semaineDe(o);
       return '<option value="' + o + '">Semaine ' + s.n + (o === 1 ? ' · à venir' : o === 0 ? ' · en cours' : '') + ' (' + s.du + ' → ' + s.au + ')</option>'; }).join('');
     $('wk').value = String(w);
-    $('wk').onchange = function(e){ w = +e.target.value; data = null; load(true); };
+    $('wk').onchange = function(e){ w = +e.target.value; data = null; load(true); if (vue === 'proposition') chargerPropo(); };
     $('refresh').onclick = function(){ load(); chargerTutos(); };
     if ($('quitter')) $('quitter').onclick = function(){ try { localStorage.removeItem('mt_admin'); } catch (e) {} location.href = 'index.html'; };
     $('q').oninput = function(e){ q = e.target.value.toLowerCase(); renderList(); };
@@ -281,7 +303,7 @@
       }).join('') + '</div>' : '<div class="hint">Aucun magazine à part du Seal cette semaine.</div>';
   }
   // ---- Menu à sections ----
-  var MENU = [['tournees', '🚚', 'Tournées'], ['planning', '🗓️', 'Sans chauffeur'], ['magazines', '📰', 'Magazines'], ['plaintes', '⚠️', 'Plaintes'], ['tutos', '🎓', 'Tutoriels'], ['bonus', '⭐', 'Bonus']];
+  var MENU = [['tournees', '🚚', 'Tournées'], ['planning', '🗓️', 'Sans chauffeur'], ['magazines', '📰', 'Magazines'], ['plaintes', '⚠️', 'Plaintes'], ['tutos', '🎓', 'Tutoriels'], ['bonus', '⭐', 'Bonus'], ['proposition', '📄', 'Proposition']];
   var vue = (function(){ var h = (location.hash || '').slice(1), v = h || (function(){ try { return localStorage.getItem('adm_vue'); } catch (e) { return ''; } })();
     return MENU.some(function(m){ return m[0] === v; }) ? v : 'tournees'; })();
   function menuHtml(){ return '<nav class="menu" id="menu"><div class="in">' + MENU.map(function(m){ return '<button data-v="' + m[0] + '"><span class="mi">' + m[1] + '</span><span class="ml">' + m[2] + '</span><i class="bd" id="bd-' + m[0] + '"></i></button>'; }).join('') + '</div></nav>'; }
@@ -293,6 +315,7 @@
   }
   function voir(v, init){
     vue = v; try { localStorage.setItem('adm_vue', v); } catch (e) {}
+    if (v === 'proposition') chargerPropo();
     if (!init) history.replaceState(null, '', '#' + v);
     Array.prototype.forEach.call(document.querySelectorAll('#menu button'), function(b){ b.classList.toggle('on', b.dataset.v === v); });
     Array.prototype.forEach.call(document.querySelectorAll('main .view'), function(x){ x.classList.toggle('on', x.id === 'v-' + v); });
@@ -507,6 +530,187 @@
     }).catch(function(){ i.checked = !on; toast('Échec, réessaie'); }).then(function(){ i.disabled = false; });
   }
 
+  // ================= Proposition de secteurs (PDF, toujours la même mise en page) =================
+  // Secteurs = bons BD Media de la semaine choisie (workflow n8n « Ma tournée — Propositions (admin) »).
+  // Prix par boîte et commune de départ tapés à chaque fois. Km et temps de route : Google Maps (itinéraire
+  // départ → dépôt → secteurs → retour). Diesel : prix maximum officiel du jour. Consommation fixe 6,5 L/100 km.
+  var PROPO = 'https://ziani1.app.n8n.cloud/webhook/tournee-proposition';
+  var CONSO = 6.5, KM_SECTEUR = 8, CADENCE_MAX = 200, CADENCE_MIN = 150;
+  var DEPOTS = { peer: 'Peer', leuven: 'Leuven', louvain: 'Leuven', merelbeke: 'Merelbeke', wommelgem: 'Wommelgem', tongeren: 'Tongeren', bornem: 'Bornem', 'sub-depot bornem': 'Bornem', bruxelles: 'Bruxelles', 'bruxelles/brussel': 'Bruxelles' };
+  var pr = { w: null, liste: [], sel: {}, q: '', diesel: null, trajet: null, charge: false };
+  function propoCall(body){
+    body.t = tok;
+    return fetch(PROPO, { method:'POST', headers:{ 'Content-Type':'text/plain' }, body: JSON.stringify(body), cache:'no-store' })
+      .then(function(r){ if (r.status === 403) throw new Error('code'); if (!r.ok) throw new Error('serveur'); return r.json(); });
+  }
+  function chargerPropo(force){
+    if (!$('prList')) return;
+    if (!force && pr.w === w && pr.charge) { renderPropo(); return; }
+    var ww = w; pr.w = ww; pr.charge = false; pr.sel = {}; pr.trajet = null;
+    $('prList').innerHTML = '<div class="hint">Chargement des bons de la semaine…</div>';
+    propoCall({ w: ww }).then(function(d){
+      if (ww !== w) return;
+      pr.liste = d.secteurs || []; pr.semaine = d.semaine; pr.charge = true;
+      pr.diesel = d.diesel || {};
+      if (pr.diesel.prix && !$('prDiesel').dataset.touche) $('prDiesel').value = pr.diesel.prix.toFixed(3);
+      $('prDieselH').textContent = pr.diesel.prix ? 'Prix maximum officiel en vigueur depuis le ' + String(pr.diesel.depuis).split('-').reverse().join('/') : 'Prix officiel introuvable : tape-le.';
+      renderPropo();
+    }).catch(function(){ $('prList').innerHTML = '<div class="hint">Impossible de charger les bons. <button class="btn" id="prRe">Réessayer</button></div>'; $('prRe').onclick = function(){ chargerPropo(true); }; });
+  }
+  function choisis(){ return pr.liste.filter(function(s){ return pr.sel[s.bon]; }); }
+  function nb(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function eur(x){ return x.toFixed(2).replace('.', ',') + ' €'; }
+  function renderPropo(){
+    var q = pr.q, L = pr.liste.filter(function(s){ return !q || (s.nom + ' ' + s.depot).toLowerCase().indexOf(q) >= 0 || pr.sel[s.bon]; });
+    $('prList').innerHTML = L.length ? L.map(function(s){
+      return '<label class="prs' + (pr.sel[s.bon] ? ' on' : '') + '"><input type="checkbox" data-b="' + esc(s.bon) + '"' + (pr.sel[s.bon] ? ' checked' : '') + '>' +
+        '<span><b>' + esc(s.nom) + '</b><small>Dépôt ' + esc(s.depot || '?') + (s.magazines.length ? ' · 📰 magazine à part du Seal' : '') + '</small></span><em>' + nb(s.boites) + ' boîtes</em></label>';
+    }).join('') : '<div class="hint">Aucun bon BD Media pour cette semaine.</div>';
+    Array.prototype.forEach.call($('prList').querySelectorAll('input'), function(i){ i.onchange = function(){ if (i.checked) pr.sel[i.dataset.b] = 1; else delete pr.sel[i.dataset.b]; pr.trajet = null; majDepot(); renderPropo(); }; });
+    var C = choisis(), tot = C.reduce(function(a, s){ return a + s.boites; }, 0);
+    $('prSel').innerHTML = C.length ? '<b>' + C.length + ' secteur' + (C.length > 1 ? 's' : '') + '</b> · ' + nb(tot) + ' boîtes : ' + C.map(function(s){ return esc(s.nom); }).join(', ') : 'Aucun secteur coché.';
+    $('prTrajet').innerHTML = pr.trajet ? 'Trajet Google Maps : <b>' + pr.trajet.kmRoute + ' km</b> (aller-retour, avec le dépôt) + ' + C.length * KM_SECTEUR + ' km dans les secteurs · ' + dureeTxt(pr.trajet.minSens) + ' de route dans chaque sens' + (pr.trajet.note ? '<br><span style="color:var(--amber)">' + esc(pr.trajet.note) + '</span>' : '') : '';
+  }
+  function majDepot(){
+    var C = choisis(), d = C.length ? C[0].depot : '';
+    var k = String(d).toLowerCase().replace(/\s+[a-z]$/, '').trim();
+    if (!$('prDepot').dataset.touche) $('prDepot').value = DEPOTS[k] || '';
+    $('prDepotH').textContent = d ? 'Dépôt du bon : « ' + d + ' »' + (DEPOTS[k] ? '' : ' (adresse inconnue : tape la commune du dépôt, ou laisse vide)') : '';
+  }
+  function localite(nom){
+    var t = String(nom).replace(/\bO\/d\b/i, 'op den').split(/\s+/), out = [];
+    for (var i = 0; i < t.length; i++) { if (/\d/.test(t[i]) || (/^[A-Za-z]$/.test(t[i]) && i > 0)) break; out.push(t[i]); }
+    return out.join(' ');
+  }
+  function dureeTxt(min){ min = Math.max(5, Math.round(min / 5) * 5); var h = Math.floor(min / 60), m = min % 60; return h ? h + ' h' + (m ? ' ' + ('0' + m).slice(-2) : '') : m + ' min'; }
+  var gmP = null;
+  function chargerGoogle(){
+    if (window.google && google.maps && google.maps.DirectionsService) return Promise.resolve();
+    if (gmP) return gmP;
+    gmP = new Promise(function(ok, ko){
+      var prev = window.__gmOk; window.__gmOk = function(){ if (prev) try { prev(); } catch (e) {} ok(); };
+      if (document.querySelector('script[src*="maps.googleapis.com/maps/api/js"]')) { var t = setInterval(function(){ if (window.google && google.maps && google.maps.DirectionsService) { clearInterval(t); ok(); } }, 200); return; }
+      var s = document.createElement('script'); s.src = 'https://maps.googleapis.com/maps/api/js?key=AIzaSyANc6a4K-CKod72owirD4MI-y-qYWlSm9M&v=weekly&language=fr&region=BE&callback=__gmOk'; s.onerror = function(){ gmP = null; ko(new Error('Google Maps ne répond pas, réessaie')); }; document.head.appendChild(s);
+    });
+    return gmP;
+  }
+  function calculerTrajet(){
+    var C = choisis(), dep = $('prCommune').value.trim();
+    if (!C.length) return Promise.reject(new Error('Coche au moins un secteur'));
+    if (!dep) return Promise.reject(new Error('Tape la commune de départ du chauffeur'));
+    var depot = $('prDepot').value.trim(), vus = {}, arrets = [];
+    if (depot) arrets.push(depot + ', Belgique');
+    C.forEach(function(s){ var l = localite(s.nom); if (l && !vus[l.toLowerCase()]) { vus[l.toLowerCase()] = 1; arrets.push(l + ', Belgique'); } });
+    return chargerGoogle().then(function(){
+      return new Promise(function(ok, ko){
+        new google.maps.DirectionsService().route({ origin: dep + ', Belgique', destination: dep + ', Belgique', travelMode: google.maps.TravelMode.DRIVING, region: 'BE',
+          waypoints: arrets.map(function(a){ return { location: a, stopover: true }; }), optimizeWaypoints: !depot },
+          function(res, status){
+            if (status !== 'OK' || !res.routes || !res.routes[0]) return ko(new Error('Google Maps n’a pas trouvé l’itinéraire (' + status + '). Vérifie la commune de départ et le dépôt.'));
+            var legs = res.routes[0].legs, m = 0;
+            legs.forEach(function(l){ m += l.distance.value; });
+            var minSens = ((legs[0].duration.value + legs[legs.length - 1].duration.value) / 2) / 60;
+            pr.trajet = { kmRoute: Math.round(m / 1000), minSens: minSens, depart: dep, note: depot ? '' : 'Dépôt non compté dans les km (pas d’adresse de dépôt).' };
+            ok(pr.trajet);
+          });
+      });
+    });
+  }
+  function nombre(id){ return parseFloat(String($(id).value).replace(',', '.')); }
+  function genererPdf(){
+    var C = choisis(), prix = nombre('prPrix'), diesel = nombre('prDiesel');
+    if (!C.length) return toast('Coche au moins un secteur');
+    if (!(prix > 0 && prix < 1)) return toast('Tape le prix par boîte (ex. 0,13)');
+    if (!(diesel > 0.5 && diesel < 5)) return toast('Tape le prix du diesel');
+    var b = $('prGo'); b.disabled = true; b.textContent = 'Calcul du trajet…';
+    var t = pr.trajet && pr.trajet.depart === $('prCommune').value.trim() ? Promise.resolve(pr.trajet) : calculerTrajet();
+    t.then(function(tr){ renderPropo(); b.textContent = 'Création du PDF…'; return chargerJsPdf().then(function(){ return dessinerPdf(C, prix, diesel, tr); }); })
+      .catch(function(e){ toast(e.message || 'Échec'); })
+      .then(function(){ b.disabled = false; b.textContent = '📄 Générer le PDF'; });
+  }
+  function chargerJsPdf(){
+    if (window.jspdf) return Promise.resolve();
+    return new Promise(function(ok, ko){ var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload = ok; s.onerror = function(){ ko(new Error('Impossible de charger le générateur PDF')); }; document.head.appendChild(s); });
+  }
+  // ---- Mise en page FIXE du PDF : ne pas modifier sans l'accord de Mohamed ----
+  function dessinerPdf(C, prix, diesel, tr){
+    var doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+    var X = 20, W = 170, y = 22, BLEU = [56, 182, 255], GRIS = [100, 116, 139], LIGNE = [221, 221, 221], FOND = [234, 246, 255];
+    var tot = C.reduce(function(a, s){ return a + s.boites; }, 0), paie = tot * prix;
+    var kmSect = C.length * KM_SECTEUR, km = tr.kmRoute + kmSect, litres = km * CONSO / 100, ess = litres * diesel, net = paie - ess;
+    var depot = C[0].depot || '';
+    function k1(n){ return n.toFixed(1).replace('.', ','); }
+    function env(s){ return 'env. ' + s; }
+    function titre(s){ y += 8; doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(0); doc.text(s, X, y); y += 2.5; }
+    function tableau(rows, grasDernier){
+      rows.forEach(function(r, i){
+        var dernier = grasDernier && i === rows.length - 1;
+        if (dernier) { doc.setFillColor(FOND[0], FOND[1], FOND[2]); doc.rect(X, y, W, 7.5, 'F'); }
+        doc.setFont('helvetica', dernier ? 'bold' : 'normal'); doc.setFontSize(11); doc.setTextColor(0);
+        doc.text(r[0], X + 1.5, y + 5.2); doc.text(r[1], X + W - 1.5, y + 5.2, { align: 'right' });
+        y += 7.5;
+        if (!dernier && i < rows.length - 1) { doc.setDrawColor(LIGNE[0], LIGNE[1], LIGNE[2]); doc.setLineWidth(0.15); doc.line(X, y, X + W, y); }
+      });
+    }
+    function note(s){ doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(GRIS[0], GRIS[1], GRIS[2]); var l = doc.splitTextToSize(s, W); doc.text(l, X, y + 3.5); y += 4 * l.length + 0.5; }
+    // En-tête
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(0); doc.text('ZIANI', X, y);
+    doc.setTextColor(BLEU[0], BLEU[1], BLEU[2]); doc.text('TRANSPORT', X + doc.getTextWidth('ZIANI '), y);
+    y += 11; doc.setTextColor(0); doc.setFontSize(22); doc.text('Proposition de secteurs', X, y);
+    y += 6.5; doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(GRIS[0], GRIS[1], GRIS[2]);
+    var noms = C.map(function(s){ return s.nom; }), ligneNoms = noms.length > 1 ? noms.slice(0, -1).join(', ') + ' et ' + noms[noms.length - 1] : noms[0];
+    var st = doc.splitTextToSize(ligneNoms + (depot ? ' - dépôt de ' + depot : ''), W); doc.text(st, X, y); y += 5 * (st.length - 1) + 1;
+    // Secteurs
+    titre('Secteurs');
+    var rows = C.map(function(s){ return [s.nom, nb(s.boites) + ' boîtes']; });
+    if (C.length > 1) rows.push(['Total', nb(tot) + ' boîtes']);
+    tableau(rows, true);
+    // Rémunération
+    titre('Rémunération');
+    tableau([['Prix par boîte', prix.toFixed(3).replace(/0$/, '').replace('.', ',') + ' €'], [nb(tot) + ' x ' + prix.toFixed(3).replace(/0$/, '').replace('.', ',') + ' €', eur(paie)]], true);
+    // Temps
+    titre('Temps estimé');
+    tableau([['Rythme rapide (' + CADENCE_MAX + ' boîtes/h)', env(dureeTxt(tot / CADENCE_MAX * 60))], ['Rythme normal (' + CADENCE_MIN + ' boîtes/h)', env(dureeTxt(tot / CADENCE_MIN * 60))]]);
+    note('Plus environ ' + dureeTxt(tr.minSens) + ' de route dans chaque sens depuis ' + tr.depart + '. Tournée prévue en 1 seule journée.');
+    // Essence
+    titre('Coût essence (estimation)');
+    tableau([['Trajet ' + tr.depart + ' - dépôt - secteurs - retour (Google Maps)', env(tr.kmRoute + ' km')], ['Déplacements dans les secteurs', env(kmSect + ' km')],
+      ['Consommation (' + k1(CONSO) + ' L/100 km)', env(k1(litres) + ' L')], ['Diesel (prix max. ' + diesel.toFixed(3).replace('.', ',') + ' €/L)', env(Math.round(ess) + ' €')]], true);
+    note('Estimation au départ de ' + tr.depart + ' ; le coût réel dépend du véhicule et de la station.');
+    // Net
+    titre('Net estimé');
+    tableau([[eur(paie) + ' - ' + Math.round(ess) + ' € d\'essence', env(Math.round(net) + ' €')]], true);
+    // Rappels
+    y += 6;
+    var mags = {};
+    C.forEach(function(s){ s.magazines.forEach(function(m){ var n = nomMag(m); (mags[n] = mags[n] || []).push(s.nom); }); });
+    var rap = 'les palettes sont disponibles au dépôt le vendredi ; dernière deadline de livraison le mardi à 23 h 59. Secteur payé uniquement s\'il est clôturé à 98 % minimum. Ne pas livrer les boîtes « No pub ». Paiement toutes les 2 semaines selon le calendrier BD Media.';
+    Object.keys(mags).forEach(function(n){ var L = mags[n]; rap += ' Cette semaine : magazine « ' + n + ' » à part du seal, à livrer aussi sur ' + (L.length === C.length ? (C.length > 1 ? 'les ' + C.length + ' secteurs' : 'le secteur') : L.join(', ')) + '.'; });
+    doc.setFontSize(11); doc.setTextColor(0);
+    doc.setFont('helvetica', 'bold'); var lab = 'Rappels : '; var lw = doc.getTextWidth(lab);
+    doc.setFont('helvetica', 'normal');
+    var lignes = doc.splitTextToSize(rap, W - lw), reste = lignes.slice(1).join(' ');
+    doc.setFont('helvetica', 'bold'); doc.text(lab, X, y);
+    doc.setFont('helvetica', 'normal'); doc.text(lignes[0], X + lw, y);
+    if (reste) doc.text(doc.splitTextToSize(reste, W), X, y + 5.2);
+    var nomFichier = 'Proposition_' + noms.join('_').replace(/[^A-Za-z0-9_-]+/g, '_').replace(/_+/g, '_') + '.pdf';
+    var blob = doc.output('blob');
+    try {
+      var f = new File([blob], nomFichier, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [f] }) && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) return navigator.share({ files: [f], title: 'Proposition de secteurs' }).catch(function(){ doc.save(nomFichier); });
+    } catch (e) {}
+    doc.save(nomFichier); toast('PDF créé : ' + nomFichier);
+  }
+  function initPropo(){
+    $('prQ').oninput = function(e){ pr.q = e.target.value.toLowerCase(); renderPropo(); };
+    $('prDiesel').oninput = function(){ this.dataset.touche = 1; };
+    $('prDepot').oninput = function(){ this.dataset.touche = this.value ? 1 : ''; pr.trajet = null; renderPropo(); };
+    $('prCommune').oninput = function(){ pr.trajet = null; renderPropo(); };
+    $('prCalc').onclick = function(){ var b = this; b.disabled = true; calculerTrajet().then(renderPropo).catch(function(e){ toast(e.message); }).then(function(){ b.disabled = false; }); };
+    $('prGo').onclick = genererPdf;
+    $('prVide').onclick = function(){ pr.sel = {}; pr.trajet = null; $('prDepot').dataset.touche = ''; majDepot(); renderPropo(); };
+  }
+
   // ================= Carte d'un secteur (comme le chauffeur la voit) =================
   var R = 25, STEP = 8, DONE = 0.8, KY = 110574, KX = 70300;
   var cmap = null, gSec, gTodo, gDone, gMe, fonds = null, fond = 'plan', carteS = null, carteTimer = null, carteFirst = true;
@@ -515,7 +719,7 @@
     function js(src){ return new Promise(function(ok, ko){ var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
     var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
     // Fond de carte Google Maps (Maps JavaScript API) affiché sous les rues roses / vertes de Leaflet
-    var google = new Promise(function(ok, ko){ window.__gmOk = ok; js('https://maps.googleapis.com/maps/api/js?key=AIzaSyANc6a4K-CKod72owirD4MI-y-qYWlSm9M&v=weekly&language=fr&region=BE&callback=__gmOk').catch(ko); });
+    var google = chargerGoogle();
     return Promise.all([js('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'), google])
       .then(function(){ return js('https://cdn.jsdelivr.net/npm/leaflet.gridlayer.googlemutant@0.14.1/dist/Leaflet.GoogleMutant.js'); });
   }
