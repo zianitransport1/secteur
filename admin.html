@@ -598,18 +598,43 @@
     var depot = $('prDepot').value.trim(), vus = {}, arrets = [];
     if (depot) arrets.push(depot + ', Belgique');
     C.forEach(function(s){ var l = localite(s.nom); if (l && !vus[l.toLowerCase()]) { vus[l.toLowerCase()] = 1; arrets.push(l + ', Belgique'); } });
-    return chargerGoogle().then(function(){
+    var note = depot ? '' : 'Dépôt non compté dans les km (pas d’adresse de dépôt).';
+    function fini(m, s0, s1){ pr.trajet = { kmRoute: Math.round(m / 1000), minSens: (s0 + s1) / 2 / 60, depart: dep, note: note }; return pr.trajet; }
+    // 1) Nouvelle API Google « Routes » (Route.computeRoutes)
+    function viaRoutes(){
+      return google.maps.importLibrary('routes').then(function(lib){
+        if (!lib.Route || !lib.Route.computeRoutes) throw new Error('routes indisponible');
+        return lib.Route.computeRoutes({ origin: dep + ', Belgique', destination: dep + ', Belgique', travelMode: 'DRIVING', region: 'BE', language: 'fr',
+          intermediates: arrets.map(function(a){ return { location: a }; }), fields: ['distanceMeters', 'durationMillis', 'legs'] });
+      }).then(function(res){
+        var r = res && res.routes && res.routes[0]; if (!r) throw new Error('aucun itinéraire');
+        var legs = r.legs || [], ms = function(l){ return (l.durationMillis || 0) / 1000; };
+        var m = r.distanceMeters || legs.reduce(function(a, l){ return a + (l.distanceMeters || 0); }, 0);
+        return fini(m, legs.length ? ms(legs[0]) : (r.durationMillis || 0) / 2000, legs.length ? ms(legs[legs.length - 1]) : (r.durationMillis || 0) / 2000);
+      });
+    }
+    // 2) Ancienne API « Directions » si la nouvelle n'est pas activée
+    function viaDirections(){
       return new Promise(function(ok, ko){
         new google.maps.DirectionsService().route({ origin: dep + ', Belgique', destination: dep + ', Belgique', travelMode: google.maps.TravelMode.DRIVING, region: 'BE',
           waypoints: arrets.map(function(a){ return { location: a, stopover: true }; }), optimizeWaypoints: !depot },
           function(res, status){
-            if (status !== 'OK' || !res.routes || !res.routes[0]) return ko(new Error('Google Maps n’a pas trouvé l’itinéraire (' + status + '). Vérifie la commune de départ et le dépôt.'));
+            if (status !== 'OK' || !res.routes || !res.routes[0]) return ko(new Error(status));
             var legs = res.routes[0].legs, m = 0;
             legs.forEach(function(l){ m += l.distance.value; });
-            var minSens = ((legs[0].duration.value + legs[legs.length - 1].duration.value) / 2) / 60;
-            pr.trajet = { kmRoute: Math.round(m / 1000), minSens: minSens, depart: dep, note: depot ? '' : 'Dépôt non compté dans les km (pas d’adresse de dépôt).' };
-            ok(pr.trajet);
+            ok(fini(m, legs[0].duration.value, legs[legs.length - 1].duration.value));
           });
+      });
+    }
+    return chargerGoogle().then(function(){
+      return viaRoutes().catch(function(e1){
+        console.warn('Routes API :', e1);
+        return viaDirections().catch(function(e2){
+          console.warn('Directions API :', e2);
+          if (/DENIED|PERMISSION|403|not authorized|not enabled/i.test(String(e1 && (e1.message || e1)) + ' ' + String(e2 && e2.message)))
+            throw new Error('Google Maps refuse le calcul d’itinéraire : il faut activer « Routes API » sur la clé Google Maps (console Google Cloud).');
+          throw new Error('Google Maps n’a pas trouvé l’itinéraire. Vérifie la commune de départ et le dépôt.');
+        });
       });
     });
   }
