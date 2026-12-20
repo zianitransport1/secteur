@@ -127,6 +127,12 @@
   .tuto b{display:block;font-size:15px}.tuto small{color:var(--mut);font-size:12px}
   .tuto .et{font-size:14px;margin-bottom:6px}.tuto .al{color:var(--red);font-weight:700;font-size:13px;margin-top:4px}
   @media (max-width:760px){ .tuto{grid-template-columns:minmax(0,1fr) auto} .tuto .pr{grid-column:1 / -1;grid-row:2} }
+  .tuph{grid-column:1 / -1;display:none;border-top:1px solid var(--soft);padding-top:10px}.tuph.on{display:block}
+  .tuph h4{margin:8px 0 6px;font-size:13px}.tuph .g{display:flex;flex-wrap:wrap;gap:8px}
+  .tuph a.ph{display:block;width:150px;text-decoration:none;color:inherit;background:var(--soft);border-radius:10px;overflow:hidden;font-size:12px}
+  .tuph a.ph img{display:block;width:150px;height:110px;object-fit:cover;background:#e2e8f0}
+  .tuph a.ph span{display:block;padding:5px 7px}.tuph .ko{color:var(--red);font-weight:700}.tuph .okk{color:var(--green);font-weight:700}
+  .btn.del{color:var(--red)}
   @media (max-width:760px){
     .tiles{grid-template-columns:repeat(2,1fr)}
     .row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n act" "c c" "p p";gap:8px}
@@ -200,7 +206,7 @@
       '<section class="view" id="v-plaintes"><div class="vt"><h2>⚠️ Adresses à plainte</h2><div class="hint">Importe la capture d’écran du tableau de plaintes envoyée par un coach : les adresses s’ajoutent dans l’appli des chauffeurs (📸 photo une seule fois, puis ⚠️ rappel à chaque passage, alerte à 50 m).</div></div>' +
       '<div class="tools"><label class="btn blue" style="cursor:pointer">📷 Importer une capture<input type="file" id="plImg" accept="image/*" hidden></label><input id="plQ" type="search" placeholder="Chercher une adresse ou un secteur"></div>' +
       '<div id="plRes"></div><div class="plg" id="plList"><div class="hint">Chargement…</div></div></section>' +
-      '<section class="view" id="v-tutos"><div class="vt"><h2>🎓 Tutoriels des nouveaux chauffeurs</h2><div class="hint">Active le tutoriel pour un nouveau chauffeur : le bot WhatsApp l’aide à installer et connecter les applis, puis le tutoriel complet s’affiche dans son appli Ziani Transport. Suis ici où il en est. En rouge : il a appuyé sur « J’ai un souci ». En orange : rien depuis plus de 24 h. « Relancer » lui renvoie un message pour reprendre là où il s’est arrêté.</div></div>' +
+      '<section class="view" id="v-tutos"><div class="vt"><h2>🎓 Tutoriels des nouveaux chauffeurs</h2><div class="hint">Active le tutoriel pour un nouveau chauffeur : le bot WhatsApp l’aide à installer et connecter les applis, puis le tutoriel complet s’affiche dans son appli Ziani Transport. Suis ici où il en est. En rouge : il a appuyé sur « J’ai un souci ». En orange : rien depuis plus de 24 h. « Relancer » lui renvoie un message pour reprendre là où il s’est arrêté. « 📸 Photos » montre les photos prises aux 3 contrôles (heure de début, étiquette, suppléments). « 🗑 Supprimer » le retire des tutoriels, même en plein tuto.</div></div>' +
       '<div class="tools"><select id="tuCh"><option value="">Choisir un chauffeur…</option></select><button class="btn blue" id="tuGo">📲 Activer le tutoriel</button></div><div id="tuList"><div class="hint">Chargement…</div></div></section>' +
       '<section class="view" id="v-bonus"><div class="vt"><h2>⭐ Bonus de couverture</h2><div class="hint">Activé = bonus de 15 % à 98 %, visible seulement par ce chauffeur (« Bonus de 15 % gagné » quand il clôture à 98 % ou plus) et compté sur sa fiche de paie. Non activé = le chauffeur ne voit jamais de bonus. Dans l’appli, tout le monde voit qu’un secteur est payé à partir de 98 %.</div></div>' +
       '<div class="drivers" id="drivers"></div></section></main>';
@@ -387,9 +393,20 @@
         '<div class="pr"><div class="et">' + (t.termine ? '✅ Tutoriel terminé' : esc(t.libelle || '—')) + ' <small>· ' + ago(t.maj) + '</small></div>' +
         '<div class="p"><div class="bar"><i style="width:' + p + '%;background:' + col + '"></i></div><b style="color:' + col + '">' + p + ' %</b></div>' +
         (t.souci ? '<div class="al">⚠️ Souci signalé : ' + esc(t.souciTexte || t.libelle) + '</div>' : lent ? '<div class="al" style="color:var(--amber)">⏳ Rien depuis ' + Math.floor(h) + ' h</div>' : '') + '</div>' +
-        '<div class="act">' + (t.chauffeurId ? '<button class="btn" data-tu="' + t.chauffeurId + '" data-nom="' + esc(t.nom) + '">' + (t.termine ? '↺ Recommencer' : '↻ Relancer') + '</button>' +
-          (t.actif && !t.termine ? '<button class="btn" style="margin-top:6px" data-off="' + t.chauffeurId + '" data-nom="' + esc(t.nom) + '">⏹ Désactiver</button>' : '') : '') + '</div></div>';
+        '<div class="act" style="flex-direction:column;align-items:stretch">' + (t.chauffeurId ? '<button class="btn" data-tu=""' + t.chauffeurId + '" data-nom="' + esc(t.nom) + '">' + (t.termine ? '↺ Recommencer' : '↻ Relancer') + '</button>' +
+          (t.actif && !t.termine ? '<button class="btn" style="margin-top:6px" data-off="' + t.chauffeurId + '" data-nom="' + esc(t.nom) + '">⏹ Désactiver</button>' : '') : '') +
+        '<button class="btn" style="margin-top:6px" data-ph="' + esc(t.tel) + '">📸 Photos (' + (t.photos || []).length + ')</button>' +
+        (t.chauffeurId ? '<button class="btn del" style="margin-top:6px" data-del="' + t.chauffeurId + '" data-nom="' + esc(t.nom) + '">🗑 Supprimer</button>' : '') + '</div>' +
+        tuPhotos(t) + '</div>';
     }).join('') : '<div class="hint">Aucun tutoriel lancé pour l’instant.</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('#tuList button[data-ph]'), function(b){ b.onclick = function(){
+      var el = document.getElementById('tuph-' + b.dataset.ph); if (!el) return;
+      var on = !el.classList.contains('on'); el.classList.toggle('on', on); tuOuverts[b.dataset.ph] = on; }; });
+    Array.prototype.forEach.call(document.querySelectorAll('#tuList button[data-del]'), function(b){ b.onclick = function(){
+      if (!confirm('Supprimer ' + b.dataset.nom + ' des tutoriels ?\n\nSon suivi et la liste de ses photos sont effacés, et le tutoriel disparaît de son appli. Les photos restent dans ton Google Drive. Tu pourras le relancer plus tard depuis le début.')) return;
+      b.disabled = true;
+      tutoCall({ a:'supprimer', id: b.dataset.del }).then(function(d){ if (!d.ok) throw new Error(d.erreur || 'erreur'); toast(d.nom + ' retiré des tutoriels'); chargerTutos(); })
+        .catch(function(e){ b.disabled = false; toast('Échec : ' + e.message); }); }; });
     Array.prototype.forEach.call(document.querySelectorAll('#tuList button[data-off]'), function(b){ b.onclick = function(){
       if (!confirm('Désactiver le tutoriel pour ' + b.dataset.nom + ' ? Il ne s’affichera plus dans son appli.')) return;
       b.disabled = true;
@@ -401,6 +418,20 @@
       tutoCall({ a:'relancer', id: b.dataset.tu }).then(function(d){ if (!d.ok) throw new Error(d.erreur || 'erreur');
         toast(d.reprise ? 'Relancé : il reprend où il s’était arrêté' : 'Tutoriel relancé depuis le début'); chargerTutos(); })
         .catch(function(e){ b.disabled = false; toast('Échec : ' + e.message); }); }; });
+  }
+  // Photos prises pendant le tutoriel, par étape (heure de début du PDA, étiquette de palette, suppléments)
+  var tuOuverts = {};
+  function tuPhotos(t){
+    var P = t.photos || [], E = [['debut','📱 Heure de début (PDA / Scan2Go)'], ['etiquette','🏷️ Étiquette de la palette'], ['magazines','📰 Suppléments (magazines)']];
+    var html = E.map(function(e){
+      var L = P.filter(function(p){ return p.type === e[0]; });
+      return '<h4>' + e[1] + ' <small>(' + L.length + ')</small></h4>' + (L.length ? '<div class="g">' + L.map(function(p){
+        var img = p.id ? '<img loading="lazy" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(p.id) + '&sz=w400" alt="">' : '<img alt="">';
+        var res = p.test ? '<span class="okk">✅ acceptée (fiche test)</span>' : p.ok ? '<span class="okk">✅ validée</span>' : '<span class="ko">❌ refusée' + (p.raison ? ' : ' + esc(p.raison) : '') + '</span>';
+        return '<a class="ph" ' + (p.url ? 'href="' + esc(p.url) + '" target="_blank" rel="noopener"' : '') + '>' + img + '<span>' + res + (p.detail ? '<br>' + esc(p.detail) : '') + '<br><small>' + ago(p.le) + '</small></span></a>';
+      }).join('') + '</div>' : '<small>Pas encore de photo</small>');
+    }).join('');
+    return '<div class="tuph' + (tuOuverts[t.tel] ? ' on' : '') + '" id="tuph-' + esc(t.tel) + '">' + html + '</div>';
   }
   function lancerTuto(){
     var sel = $('tuCh'), id = sel.value; if (!id) return toast('Choisis d’abord un chauffeur');
