@@ -48,3 +48,12 @@ Génère le PDF de proposition envoyé aux chauffeurs, toujours avec la même mi
 webhook `tournee-proposition`, qui donne aussi le prix maximum officiel du diesel B7 et de l’essence 95 E10 via fuel-prices.eu).
 Prix par boîte et code postal de départ tapés à chaque fois ; km et temps de route calculés par Google Maps (Routes API) (départ → dépôt → secteurs → retour)
 + 8 km par secteur ; consommation 6,5 L/100 km ; temps de distribution à 200 et 150 boîtes/h.
+
+### Adresses à plainte (onglet « ⚠️ Plaintes »)
+
+Capture d'un coach (n'importe quel format) + consigne écrite facultative (ex. « seulement le cadre orange ») + type
+(plainte normale, Stadsmagazine, HUBO 1×/mois, ALDI chaque semaine) + date de fin facultative → aperçu classé
+(nouvelles, déjà dans l'appli, déjà photographiées cette semaine, mises de côté) → l'admin coche et valide.
+Liste triable par secteur ou par chauffeur (chauffeur de la semaine affichée), filtre 📸 / ⚠️, passage 📸 ⇄ ⚠️ par adresse ou par groupe.
+Serveur : workflow n8n « Ma tournée — Plaintes, dépôt & temps (beta) » (webhook `tournee-plus`, actions `import` avec `apercu`, `valider`, `statut`, `liste`, `retirer`),
+table « Plaintes adresses ». Positions GPS : Google Maps uniquement.

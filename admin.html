@@ -122,6 +122,21 @@
   .pla span{flex:1;min-width:0}
   .pla small{display:block;color:var(--mut);font-size:12px}
   .pla .x{border:0;background:var(--soft);border-radius:8px;width:32px;height:32px;cursor:pointer;flex:none}
+  .pla .sw{border:0;border-radius:8px;padding:6px 9px;cursor:pointer;flex:none;font-weight:700;font-size:12px;background:var(--soft);white-space:nowrap}
+  .plf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .plf label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--mut)}
+  .plf .full{grid-column:1/-1}
+  .plf textarea,.plf select,.plf input{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:15px;font-weight:500;color:var(--ink);background:#fff}
+  .plf textarea{min-height:58px;resize:vertical}
+  .plthumb{max-width:100%;max-height:160px;border-radius:10px;display:block;margin-top:8px}
+  .plgh{display:flex;align-items:center;gap:8px;margin:12px 0 4px;font-size:14px;font-weight:800}
+  .plgh i{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .plgh button{margin-left:auto;border:0;background:var(--soft);border-radius:8px;padding:5px 8px;font-size:12px;font-weight:700;cursor:pointer}
+  .plck{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid var(--soft);font-size:14px}
+  .plck input{width:20px;height:20px;flex:none}
+  .plck small{display:block;color:var(--mut);font-size:12px}
+  .plg h3{display:flex;align-items:center;gap:6px}
+  .plg h3 .gb{margin-left:auto;border:0;background:#fff;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;cursor:pointer;color:var(--ink)}
   .tuto{background:#fff;border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.8fr) auto;gap:12px;align-items:center;margin-top:8px;box-shadow:0 1px 3px rgba(15,23,42,.06);border-left:5px solid var(--blue)}
   .tuto.souci{border-left-color:var(--red);background:#fef2f2}.tuto.lent{border-left-color:var(--amber)}.tuto.fini{border-left-color:var(--green)}
   .tuto b{display:block;font-size:15px}.tuto small{color:var(--mut);font-size:12px}
@@ -215,9 +230,17 @@
       '<div class="tools"><div class="seg" id="seg"></div><select id="st"></select><input id="q" type="search" placeholder="Chercher un secteur ou un chauffeur"></div>' +
       '<div class="list" id="list"></div></section>' +
       '<section class="view" id="v-magazines"><div class="vt"><h2>📰 Magazines à part du Seal</h2><div class="hint">Secteurs qui ont des magazines en plus sur le bon BD Media de la semaine, et la photo prise par le chauffeur au dépôt. Sans photo, le chauffeur ne peut pas démarrer le secteur.</div></div><div id="magList"></div></section>' +
-      '<section class="view" id="v-plaintes"><div class="vt"><h2>⚠️ Adresses à plainte</h2><div class="hint">Importe la capture d’écran du tableau de plaintes envoyée par un coach : les adresses s’ajoutent dans l’appli des chauffeurs (📸 photo une seule fois, puis ⚠️ rappel à chaque passage, alerte à 50 m).</div></div>' +
-      '<div class="tools"><label class="btn blue" style="cursor:pointer">📷 Importer une capture<input type="file" id="plImg" accept="image/*" hidden></label><input id="plQ" type="search" placeholder="Chercher une adresse ou un secteur"></div>' +
-      '<div id="plRes"></div><div class="plg" id="plList"><div class="hint">Chargement…</div></div></section>' +
+      '<section class="view" id="v-plaintes"><div class="vt"><h2>⚠️ Adresses à plainte</h2><div class="hint">Envoie la capture d’un coach, quel que soit le format, avec une phrase si besoin (ex. « seulement le cadre orange »). Tu vérifies la liste lue, puis tu valides : les adresses arrivent dans l’appli des chauffeurs (📸 photo à prendre, ⚠️ triangle = rappel seulement, alerte à 50 m).</div></div>' +
+      '<div class="plbox"><b>📷 Ajouter des plaintes</b><div class="plf">' +
+      '<label class="full">Capture<input type="file" id="plImg" accept="image/*"></label><img id="plThumb" class="plthumb full" hidden alt="">' +
+      '<label class="full">Consigne (facultatif)<textarea id="plCons" placeholder="ex. seulement le cadre orange · seulement Gent 23A"></textarea></label>' +
+      '<label>Type<select id="plType"><option value="plainte">Plainte normale (photo une fois)</option><option value="stadsmagazine">Stadsmagazine (magazine visible)</option><option value="hubo">HUBO (photo 1 fois par mois)</option><option value="aldi">ALDI (photo chaque semaine)</option></select></label>' +
+      '<label>Photo jusqu’au (facultatif)<input type="date" id="plFin"></label>' +
+      '<div class="full"><button class="btn blue" id="plLire" disabled>Lire la capture</button></div></div></div>' +
+      '<div id="plRes"></div>' +
+      '<div class="tools" style="margin-top:14px"><div class="seg" id="plTri"><button data-v="secteur">Par secteur</button><button data-v="chauffeur">Par chauffeur</button></div>' +
+      '<select id="plF"><option value="">Tous les statuts</option><option value="photo">📸 Photo à prendre</option><option value="tri">⚠️ Triangle</option></select><input id="plQ" type="search" placeholder="Chercher une adresse, un secteur, un chauffeur"></div>' +
+      '<div class="plg" id="plList"><div class="hint">Chargement…</div></div></section>' +
       '<section class="view" id="v-tutos"><div class="vt"><h2>🎓 Tutoriels des nouveaux chauffeurs</h2><div class="hint">Active le tutoriel pour un nouveau chauffeur : le bot WhatsApp l’aide à installer et connecter les applis, puis le tutoriel complet s’affiche dans son appli Ziani Transport. Suis ici où il en est. En rouge : il a appuyé sur « J’ai un souci ». En orange : rien depuis plus de 24 h. « Relancer » lui renvoie un message pour reprendre là où il s’est arrêté. « 📸 Photos » montre les photos prises aux 3 contrôles (heure de début, étiquette, suppléments). « 🗑 Supprimer » le retire des tutoriels, même en plein tuto.</div></div>' +
       '<div class="tools"><select id="tuCh"><option value="">Choisir un chauffeur…</option></select><button class="btn blue" id="tuGo">📲 Activer le tutoriel</button></div><div id="tuList"><div class="hint">Chargement…</div></div></section>' +
       '<section class="view" id="v-bonus"><div class="vt"><h2>⭐ Bonus de couverture</h2><div class="hint">Activé = bonus de 15 % à 98 %, visible seulement par ce chauffeur (« Bonus de 15 % gagné » quand il clôture à 98 % ou plus) et compté sur sa fiche de paie. Non activé = le chauffeur ne voit jamais de bonus. Dans l’appli, tout le monde voit qu’un secteur est payé à partir de 98 %.</div></div>' +
@@ -232,8 +255,7 @@
       '<div class="acts"><button class="btn blue" id="prGo">📄 Générer le PDF</button><button class="btn" id="prCalc">🧭 Calculer le trajet</button><button class="btn" id="prVide">Tout décocher</button></div></div>' +
       '<div class="tools"><input id="prQ" type="search" placeholder="Chercher un secteur ou un dépôt"></div><div id="prList"><div class="hint">Chargement…</div></div></section></main>';
     menuInit();
-    $('plImg').onchange = function(){ var f = this.files && this.files[0]; this.value = ''; if (f) importer(f); };
-    $('plQ').oninput = function(e){ plQ = e.target.value.toLowerCase(); renderPlaintes(); };
+    initPlaintes();
     chargerPlaintes();
     $('tuGo').onclick = lancerTuto;
     initPropo();
@@ -460,20 +482,65 @@
   }
 
   // ---- Adresses à plainte ----
-  var plaintes = null, plQ = '';
+  // Liste : tri par secteur ou par chauffeur (chauffeur de la semaine affichée), filtre 📸 / ⚠️, changement de statut adresse par adresse ou par groupe.
+  // Import : capture (n'importe quel format) + consigne + type + date de fin → aperçu classé → l'admin coche et valide.
+  var plaintes = null, plQ = '', plTri = store('plTri') || 'secteur', plF = '', plImgData = null, plApercu = null;
+  var PL_TYPES = { plainte:'Plainte', stadsmagazine:'Stadsmagazine', hubo:'HUBO', aldi:'ALDI' };
+  function plNorm(x){ return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\(.*?\)/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter(Boolean)
+    .map(function(t){ return /^\d+[A-Z0-9]*$/.test(t) ? t.replace(/^0+(?=\d)/, '') : t; }).join(''); }
+  function chauffeursParSecteur(){ var m = {}; ((data && data.secteurs) || []).forEach(function(s){ var k = plNorm(String(s.nom || '').split(' – ')[0]); if (k && !m[k]) m[k] = s.chauffeur || ''; }); return m; }
+  function initPlaintes(){
+    $('plImg').onchange = function(){ var f = this.files && this.files[0]; plImgData = null; $('plLire').disabled = true; $('plThumb').hidden = true; if (!f) return;
+      reduire(f).then(function(img){ plImgData = img; $('plThumb').src = img; $('plThumb').hidden = false; $('plLire').disabled = false; }).catch(function(){ toast('Image illisible'); }); };
+    $('plLire').onclick = lireCapture;
+    $('plQ').oninput = function(e){ plQ = e.target.value.toLowerCase(); renderPlaintes(); };
+    $('plF').onchange = function(e){ plF = e.target.value; renderPlaintes(); };
+    Array.prototype.forEach.call($('plTri').querySelectorAll('button'), function(b){ b.onclick = function(){ plTri = b.dataset.v; store('plTri', plTri); renderPlaintes(); }; });
+    chargerPlaintes();
+  }
   function chargerPlaintes(){ plusCall({ a:'liste' }).then(function(d){ plaintes = d.plaintes || []; renderPlaintes(); })
     .catch(function(){ $('plList').innerHTML = '<div class="hint">Liste indisponible (connexion).</div>'; }); }
+  function changerStatut(cles, photo, btn){
+    if (!cles.length) return;
+    if (btn) btn.disabled = true;
+    plusCall({ a:'statut', cles: cles, photo: photo }).then(function(){
+      plaintes.forEach(function(p){ if (cles.indexOf(p.cle) >= 0) p.photo = photo; });
+      toast(cles.length + (cles.length > 1 ? ' adresses' : ' adresse') + (photo ? ' en 📸 photo' : ' en ⚠️ triangle')); renderPlaintes();
+    }).catch(function(){ if (btn) btn.disabled = false; toast('Échec, réessaie'); });
+  }
   function renderPlaintes(){
     if (!plaintes || !$('plList')) return;
-    var L = plaintes.filter(function(p){ return !plQ || (p.secteur + ' ' + p.adr).toLowerCase().indexOf(plQ) >= 0; }), g = {};
-    L.forEach(function(p){ (g[p.secteur] = g[p.secteur] || []).push(p); });
-    var ks = Object.keys(g).sort();
-    $('plList').innerHTML = ks.length ? ks.map(function(k){
-      return '<h3>' + esc(k) + ' · ' + g[k].length + '</h3>' + g[k].map(function(p){
-        return '<div class="pla"><b>' + (p.photo ? '📸' : '⚠️') + '</b><span>' + esc(p.adr) + '<small>Semaines ' + esc(p.semaines) + (p.statut ? ' · ' + esc(p.statut) : '') +
-          (p.photo ? ' · photo à prendre' : p.photoLe ? ' · photo prise par ' + esc(p.photoPar) : '') + (p.gps ? '' : ' · pas de position GPS (pas d’alerte à 50 m)') + '</small></span>' +
+    Array.prototype.forEach.call($('plTri').querySelectorAll('button'), function(b){ b.classList.toggle('on', b.dataset.v === plTri); });
+    var ch = chauffeursParSecteur();
+    var L = plaintes.map(function(p){ p.ch = ch[plNorm(p.secteurNorm || p.secteur)] || ''; return p; }).filter(function(p){
+      if (plF === 'photo' && !p.photo) return false;
+      if (plF === 'tri' && p.photo) return false;
+      return !plQ || (p.secteur + ' ' + p.adr + ' ' + p.ch).toLowerCase().indexOf(plQ) >= 0; }), g = {};
+    L.forEach(function(p){ var k = plTri === 'chauffeur' ? (p.ch || 'Sans chauffeur cette semaine') : p.secteur; (g[k] = g[k] || []).push(p); });
+    var ks = Object.keys(g).sort(function(a, b){ return (a === 'Sans chauffeur cette semaine') - (b === 'Sans chauffeur cette semaine') || a.localeCompare(b); });
+    var nP = L.filter(function(p){ return p.photo; }).length;
+    $('plList').innerHTML = (L.length ? '<div class="hint">' + L.length + ' adresse' + (L.length > 1 ? 's' : '') + ' · 📸 ' + nP + ' · ⚠️ ' + (L.length - nP) + '</div>' : '') + (ks.length ? ks.map(function(k, gi){
+      if (plTri === 'chauffeur') g[k].sort(function(a, b){ return a.secteur.localeCompare(b.secteur) || a.adr.localeCompare(b.adr); });
+      return '<h3>' + esc(k) + ' · ' + g[k].length + '<button class="gb" data-g="' + gi + '" data-p="1">Tout 📸</button><button class="gb" data-g="' + gi + '" data-p="0" style="margin-left:0">Tout ⚠️</button></h3>' + g[k].map(function(p){
+        var info = [];
+        if (plTri === 'chauffeur') info.push(p.secteur);
+        else if (p.ch) info.push(p.ch);
+        if (p.type && p.type !== 'plainte') info.push(PL_TYPES[p.type] || p.type);
+        if (p.semaines) info.push('Semaines ' + p.semaines);
+        if (p.consigne) info.push(p.consigne);
+        if (p.fin) info.push('jusqu’au ' + p.fin.split('-').reverse().join('/'));
+        if (p.photoLe) info.push('photo prise par ' + (p.photoPar || '?') + ' le ' + new Date(p.photoLe).toLocaleDateString('fr-BE'));
+        if (!p.gps) info.push('pas de position GPS');
+        return '<div class="pla"><b>' + (p.photo ? '📸' : '⚠️') + '</b><span>' + esc(p.adr) + '<small>' + esc(info.join(' · ')) + '</small></span>' +
+          '<button class="sw" data-c="' + esc(p.cle) + '" data-p="' + (p.photo ? 0 : 1) + '">' + (p.photo ? '→ ⚠️' : '→ 📸') + '</button>' +
           '<button class="x" data-c="' + esc(p.cle) + '" data-a="' + esc(p.adr) + '" title="Retirer">✕</button></div>'; }).join('');
-    }).join('') : '<div class="hint">' + (plQ ? 'Aucune adresse trouvée.' : 'Aucune adresse à plainte pour l’instant.') + '</div>';
+    }).join('') : '<div class="hint">' + (plQ || plF ? 'Aucune adresse trouvée.' : 'Aucune adresse à plainte pour l’instant.') + '</div>');
+    Array.prototype.forEach.call(document.querySelectorAll('#plList .sw'), function(b){ b.onclick = function(){ changerStatut([b.dataset.c], b.dataset.p === '1', b); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('#plList .gb'), function(b){ b.onclick = function(){
+      var photo = b.dataset.p === '1', grp = g[ks[+b.dataset.g]].filter(function(p){ return p.photo !== photo; });
+      if (!grp.length) { toast('Déjà tout ' + (photo ? 'en 📸' : 'en ⚠️')); return; }
+      if (!confirm('Mettre ' + grp.length + ' adresse' + (grp.length > 1 ? 's' : '') + ' de « ' + ks[+b.dataset.g] + ' » en ' + (photo ? '📸 photo' : '⚠️ triangle') + ' ?')) return;
+      changerStatut(grp.map(function(p){ return p.cle; }), photo, b); }; });
     Array.prototype.forEach.call(document.querySelectorAll('#plList .x'), function(b){ b.onclick = function(){
       if (!confirm('Retirer « ' + b.dataset.a + ' » des adresses à plainte ?')) return;
       b.disabled = true; plusCall({ a:'retirer', cle: b.dataset.c }).then(function(){ toast('Adresse retirée'); chargerPlaintes(); }).catch(function(){ b.disabled = false; toast('Échec, réessaie'); }); }; });
@@ -484,15 +551,47 @@
         c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.9)); };
       im.onerror = ko; im.src = u; });
   }
-  function importer(f){
+  var PL_GROUPES = [['nouvelle', 'Nouvelles', 'var(--green)', true], ['connue', 'Déjà dans l’appli (photo redemandée)', 'var(--blue)', true],
+    ['photo', 'Déjà photographiées cette semaine', '#94a3b8', false], ['cote', 'Mises de côté (n° 0, sans numéro…)', 'var(--amber)', false]];
+  function lireCapture(){
+    if (!plImgData) return;
+    var type = $('plType').value, fin = $('plFin').value;
+    $('plLire').disabled = true;
     $('plRes').innerHTML = '<div class="plbox">Lecture de la capture… (≈ 20 s)</div>';
-    reduire(f).then(function(img){ return plusCall({ a:'import', image: img }); }).then(function(r){
-      $('plRes').innerHTML = '<div class="plbox"><b>' + (r.total ? '✅ ' + r.total + ' adresse' + (r.total > 1 ? 's' : '') + ' (' + r.nouvelles + ' nouvelle' + (r.nouvelles > 1 ? 's' : '') + ')' : '⚠️ Rien de lu') + '</b>' +
-        '<div class="hint" style="margin:6px 0 0">Message de confirmation pour le coach (néerlandais) :</div><pre id="plMsg"></pre><button class="btn" id="plCopy">Copier le message</button></div>';
-      $('plMsg').textContent = r.message || '';
-      $('plCopy').onclick = function(){ var t = r.message || ''; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ toast('Message copié'); }).catch(function(){ toast('Copie impossible'); }); };
-      setTimeout(chargerPlaintes, 1500); setTimeout(chargerPlaintes, 45000);
-    }).catch(function(){ $('plRes').innerHTML = '<div class="plbox">❌ La capture n’a pas pu être lue. Réessaie.</div>'; });
+    plusCall({ a:'import', apercu: true, image: plImgData, consigne: $('plCons').value, type: type, finPlainte: fin }).then(function(r){
+      $('plLire').disabled = false;
+      plApercu = r.apercu || [];
+      if (!plApercu.length) { $('plRes').innerHTML = '<div class="plbox">⚠️ ' + (r.lu === false ? 'La capture n’a pas pu être lue.' : 'Aucune adresse trouvée sur la capture.') + ' Essaie une capture plus nette ou une autre consigne.</div>'; return; }
+      var h = '<div class="plbox"><b>' + plApercu.length + ' adresse' + (plApercu.length > 1 ? 's' : '') + ' lue' + (plApercu.length > 1 ? 's' : '') + '</b> · ' + esc(PL_TYPES[type]) + (fin ? ' · jusqu’au ' + fin.split('-').reverse().join('/') : '') +
+        (r.illisibles ? '<div class="hint" style="margin:4px 0 0">⚠️ ' + r.illisibles + ' ligne(s) illisible(s) sur la capture.</div>' : '') + '<div class="hint" style="margin:4px 0 0">Coche ce qui doit être en 📸 photo, puis valide.</div>';
+      PL_GROUPES.forEach(function(gr){
+        var items = plApercu.map(function(x, i){ x.i = i; return x; }).filter(function(x){ return x.groupe === gr[0]; });
+        if (!items.length) return;
+        h += '<div class="plgh"><i style="background:' + gr[2] + '"></i>' + gr[1] + ' · ' + items.length + '<button data-gr="' + gr[0] + '">Tout cocher</button></div>';
+        h += items.map(function(x){ return '<label class="plck"><input type="checkbox" data-i="' + x.i + '"' + (gr[3] ? ' checked' : '') + '><span>' + esc(x.secteur) + ' · ' + esc(x.adr) +
+          '<small>' + esc([x.raison, x.row && x.row.consigne].filter(Boolean).join(' · ')) + '</small></span></label>'; }).join('');
+      });
+      h += '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn blue" id="plVal"></button><button class="btn" id="plAnn">Annuler</button></div>';
+      if (r.message) h += '<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Message pour le coach (néerlandais)</summary><pre id="plMsg"></pre><button class="btn" id="plCopy">Copier le message</button></details>';
+      h += '</div>';
+      $('plRes').innerHTML = h;
+      if (r.message) { $('plMsg').textContent = r.message; $('plCopy').onclick = function(){ (navigator.clipboard ? navigator.clipboard.writeText(r.message) : Promise.reject()).then(function(){ toast('Message copié'); }).catch(function(){ toast('Copie impossible'); }); }; }
+      var maj = function(){ var n = document.querySelectorAll('#plRes input[type=checkbox]:checked').length; $('plVal').textContent = 'Valider (' + n + ' adresse' + (n > 1 ? 's' : '') + ')'; $('plVal').disabled = !n; };
+      Array.prototype.forEach.call(document.querySelectorAll('#plRes input[type=checkbox]'), function(c){ c.onchange = maj; });
+      Array.prototype.forEach.call(document.querySelectorAll('#plRes .plgh button'), function(b){ b.onclick = function(){
+        plApercu.forEach(function(x){ if (x.groupe === b.dataset.gr) { var c = document.querySelector('#plRes input[data-i="' + x.i + '"]'); if (c) c.checked = true; } }); maj(); }; });
+      maj();
+      $('plAnn').onclick = function(){ $('plRes').innerHTML = ''; plApercu = null; };
+      $('plVal').onclick = function(){
+        var lignes = Array.prototype.map.call(document.querySelectorAll('#plRes input[type=checkbox]:checked'), function(c){ return plApercu[+c.dataset.i].row; });
+        $('plVal').disabled = true; $('plVal').textContent = 'Enregistrement…';
+        plusCall({ a:'valider', lignes: lignes }).then(function(v){
+          $('plRes').innerHTML = '<div class="plbox">✅ ' + (v.n || lignes.length) + ' adresse' + (lignes.length > 1 ? 's' : '') + ' en 📸 photo dans l’appli des chauffeurs. Position GPS (Google Maps) ajoutée dans la minute.</div>';
+          $('plImg').value = ''; $('plThumb').hidden = true; plImgData = null; $('plLire').disabled = true; $('plCons').value = '';
+          setTimeout(chargerPlaintes, 1500); setTimeout(chargerPlaintes, 45000);
+        }).catch(function(){ maj(); toast('Échec, réessaie'); });
+      };
+    }).catch(function(){ $('plLire').disabled = false; $('plRes').innerHTML = '<div class="plbox">❌ La capture n’a pas pu être lue. Réessaie.</div>'; });
   }
 
   function affecter(sel){
@@ -870,7 +969,7 @@
     if (!tok) return login();
     if (busy) return; busy = true;
     if (first || !data) { if (!$('list')) $app.innerHTML = '<div class="login" style="text-align:center"><img class="brand" src="logo.png" alt=""><br>Chargement…</div>'; else $('list').innerHTML = '<div class="empty">Chargement de la semaine…</div>'; }
-    call({ a:'admin', w: w }).then(function(d){ data = d; render(); chargerTemps(); var l = $('live'); l.className = 'live'; $('liveT').textContent = w === 0 ? 'En direct · actualisé toutes les 30 s' : 'Historique'; })
+    call({ a:'admin', w: w }).then(function(d){ data = d; render(); chargerTemps(); renderPlaintes(); var l = $('live'); l.className = 'live'; $('liveT').textContent = w === 0 ? 'En direct · actualisé toutes les 30 s' : 'Historique'; })
       .catch(function(e){
         if (e.message === 'code') { store('t', null); tok = ''; return login(true); }
         if (!data && !$('list')) { $app.innerHTML = '<div class="login" style="text-align:center">Pas de connexion au serveur.<br><br><button class="btn blue" id="re">Réessayer</button></div>'; $('re').onclick = function(){ load(true); }; }
