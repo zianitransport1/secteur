@@ -166,6 +166,19 @@
     .row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n act" "c c" "p p";gap:8px}
     .row .n{grid-area:n}.row .c{grid-area:c}.row .p{grid-area:p}.row .act{grid-area:act}
   }
+  .paRow{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 1px 3px rgba(15,23,42,.06);display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}
+  .paRow small{display:block;color:var(--mut);margin-top:3px;font-size:12.5px}.paNet{text-align:right;font-weight:800;font-size:16px;white-space:nowrap}.paNet small{margin-top:4px}
+  .paAl{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;margin:8px 0;font-size:13.5px}.paAl summary{cursor:pointer;padding:10px 12px}.paAl div{padding:0 12px 10px;line-height:1.6}
+  .paModal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50;overflow:auto;padding:24px 12px}.paModal.on{display:block}
+  .paBox{background:#fff;border-radius:16px;max-width:880px;margin:0 auto;padding:16px 18px}.paHead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.paHead h3{margin:0 0 2px}.paHead small{color:var(--mut)}
+  .paSet{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}.paSet label{display:flex;flex-direction:column;font-size:12.5px;font-weight:700;color:var(--mut);gap:4px}.paSet input[type=text],.paSet input:not([type]){border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:110px;font-size:15px}
+  .paChk{flex-direction:row!important;align-items:center;color:var(--ink)!important;font-size:14px!important}
+  .paTw{overflow-x:auto}.paT{width:100%;border-collapse:collapse;font-size:13.5px;min-width:620px}.paT th{background:var(--brand);color:#fff;text-align:left;padding:7px 6px}.paT td{border-bottom:1px solid var(--line);padding:6px;vertical-align:middle}.paT .n{text-align:right;white-space:nowrap}
+  .paT td small{display:block;color:var(--mut);font-size:11.5px}.paT input{width:64px;border:1px solid var(--line);border-radius:8px;padding:5px 6px}.paT select{border:1px solid var(--line);border-radius:8px;padding:5px}
+  .paT tr.pSanc td{background:#fef2f2}.paT tr.pAbs td{background:#fffbeb}
+  .paNote{display:flex;gap:6px;margin:5px 0;flex-wrap:wrap}.paNote select,.paNote input{border:1px solid var(--line);border-radius:9px;padding:7px 8px}.paNote input[data-k=l]{flex:1;min-width:160px}.paNote input[data-k=m]{width:100px}
+  .paTot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding:12px;background:#eaf6ff;border-radius:12px}.paTot b{font-size:17px}
+  .paActs{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
 </style>
 </head>
 <body>
@@ -245,6 +258,10 @@
       '<div class="tools"><select id="tuCh"><option value="">Choisir un chauffeur…</option></select><button class="btn blue" id="tuGo">📲 Activer le tutoriel</button></div><div id="tuList"><div class="hint">Chargement…</div></div></section>' +
       '<section class="view" id="v-bonus"><div class="vt"><h2>⭐ Bonus de couverture</h2><div class="hint">Activé = bonus de 15 % à 98 %, visible seulement par ce chauffeur (« Bonus de 15 % gagné » quand il clôture à 98 % ou plus) et compté sur sa fiche de paie. Non activé = le chauffeur ne voit jamais de bonus. Dans l’appli, tout le monde voit qu’un secteur est payé à partir de 98 %.</div></div>' +
       '<div class="drivers" id="drivers"></div></section>' +
+      '<section class="view" id="v-paie"><div class="vt"><h2>💶 Fiches de paie</h2><div class="hint">Dès que la facture Selbilling de BD Media arrive par mail, une fiche est créée pour chaque chauffeur à partir de ses prestations. Tournée avec sanction qualité ou absente de la facture = 0 € (tu peux la payer à 50 % ou 100 %). Bonus de la facture seulement pour les chauffeurs dont le bonus est activé. Touche un chauffeur pour régler son prix par boîte, ajouter des notes de crédit (retenue ou ajout), voir le PDF et l’envoyer par le bot WhatsApp.</div></div>' +
+      '<div class="tools"><select id="paPer"></select><input id="paQ" type="search" placeholder="Chercher un chauffeur"><button class="btn" id="paRefresh">↻</button><button class="btn" id="paGen">🔄 Générer depuis le dernier mail</button><button class="btn blue" id="paTout">📲 Envoyer toutes les fiches</button></div>' +
+      '<div id="paRes"></div><div id="paList"><div class="hint">Chargement…</div></div>' +
+      '<div class="paModal" id="paModal"><div class="paBox" id="paBox"></div></div></section>' +
       '<section class="view" id="v-proposition"><div class="vt"><h2>📄 Proposition de secteurs</h2><div class="hint">Coche les secteurs (bons BD Media de la semaine choisie en haut), tape le prix par boîte et le code postal de départ du chauffeur, puis génère le PDF. Les km et le temps de route viennent de Google Maps (départ → dépôt → secteurs → retour), le carburant (diesel ou essence 95) au prix maximum officiel du jour, diesel 6,5 L/100 km sur la route et 9,5 L/100 km en tournée, essence 7,5 et 12 L/100 km (stop & go, km des rues de la carte KML du secteur). Le PDF a toujours la même mise en page.</div></div>' +
       '<div class="prf"><label>Prix par boîte (€)<input id="prPrix" inputmode="decimal" placeholder="ex. 0,13"></label>' +
       '<label>Code postal de départ<input id="prCommune" inputmode="numeric" maxlength="4" placeholder="ex. 1070"></label>' +
@@ -259,6 +276,7 @@
     chargerPlaintes();
     $('tuGo').onclick = lancerTuto;
     initPropo();
+    initPaie();
     chargerTutos();
     $('wk').innerHTML = WEEKS.map(function(o){ var s = semaineDe(o);
       return '<option value="' + o + '">Semaine ' + s.n + (o === 1 ? ' · à venir' : o === 0 ? ' · en cours' : '') + ' (' + s.du + ' → ' + s.au + ')</option>'; }).join('');
@@ -317,7 +335,7 @@
       }).join('') + '</div>' : '<div class="hint">Aucun magazine à part du Seal cette semaine.</div>';
   }
   // ---- Menu à sections ----
-  var MENU = [['tournees', '🚚', 'Tournées'], ['magazines', '📰', 'Magazines'], ['plaintes', '⚠️', 'Plaintes'], ['tutos', '🎓', 'Tutoriels'], ['bonus', '⭐', 'Bonus'], ['proposition', '📄', 'Proposition']];
+  var MENU = [['tournees', '🚚', 'Tournées'], ['magazines', '📰', 'Magazines'], ['plaintes', '⚠️', 'Plaintes'], ['tutos', '🎓', 'Tutoriels'], ['bonus', '⭐', 'Bonus'], ['paie', '💶', 'Fiche de paie'], ['proposition', '📄', 'Proposition']];
   var vue = (function(){ var h = (location.hash || '').slice(1), v = h || (function(){ try { return localStorage.getItem('adm_vue'); } catch (e) { return ''; } })();
     return MENU.some(function(m){ return m[0] === v; }) ? v : 'tournees'; })();
   function menuHtml(){ return '<nav class="menu" id="menu"><div class="in">' + MENU.map(function(m){ return '<button data-v="' + m[0] + '"><span class="mi">' + m[1] + '</span><span class="ml">' + m[2] + '</span><i class="bd" id="bd-' + m[0] + '"></i></button>'; }).join('') + '</div></nav>'; }
@@ -330,6 +348,7 @@
   function voir(v, init){
     vue = v; try { localStorage.setItem('adm_vue', v); } catch (e) {}
     if (v === 'proposition') chargerPropo();
+    if (v === 'paie') chargerPaie();
     if (!init) history.replaceState(null, '', '#' + v);
     Array.prototype.forEach.call(document.querySelectorAll('#menu button'), function(b){ b.classList.toggle('on', b.dataset.v === v); });
     Array.prototype.forEach.call(document.querySelectorAll('main .view'), function(x){ x.classList.toggle('on', x.id === 'v-' + v); });
@@ -1018,6 +1037,271 @@
   $('cclose').onclick = fermerCarte;
   $('cfond').onclick = function(){ if (cmap) setFond(fond === 'sat' ? 'plan' : 'sat'); };
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') fermerCarte(); });
+
+  // ================= Fiches de paie =================
+  // Générées automatiquement dès que la facture « Selbilling » BD Media arrive par mail (workflow n8n « Fiches de paie — génération & admin »).
+  // Ici : prix par boîte, paiement des tournées sanctionnées, bonus, notes de crédit (+ / −), PDF et envoi au chauffeur par le bot WhatsApp.
+  var PAIE = 'https://ziani1.app.n8n.cloud/webhook/fiches-paie';
+  var pa = { charge: false, periodes: [], fiches: [], p: store('paieP') || '', ouverte: null, envoi: false };
+  function paieCall(body){
+    body.t = tok;
+    return fetch(PAIE, { method:'POST', headers:{ 'Content-Type':'text/plain' }, body: JSON.stringify(body), cache:'no-store' })
+      .then(function(r){ if (r.status === 403) throw new Error('code'); if (!r.ok) throw new Error('serveur'); return r.json(); });
+  }
+  function r2(x){ return Math.round((+x || 0) * 100) / 100; }
+  function eurP(x){ x = r2(x); return (x < 0 ? '−' : '') + Math.abs(x).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €'; }
+  function tarifP(x){ return (+x).toFixed(3).replace(/0$/, '').replace('.', ',') + ' €'; }
+  function semP(p){ return String(p || '').split('-').slice(1).map(Number); }
+  function payeFrac(l){ return (l.sanc || l.absent) ? (+l.pp || 0) / 100 : (l.pp == null ? 1 : +l.pp / 100); }
+  function ligneCalc(l, f){
+    var t = l.t != null && l.t !== '' ? +l.t : +f.tarif, fr = payeFrac(l), sal = r2(l.bal * t * fr);
+    var bon = (f.bonus && l.bp && !l.sanc && !l.absent) ? r2(sal * l.bp / 100) : 0;
+    return { t: t, fr: fr, sal: sal, bon: bon, tot: r2(sal + bon) };
+  }
+  function ficheCalc(f){
+    var tourn = 0, bonus = 0, notes = 0, n = 0;
+    f.lignes.forEach(function(l){ var c = ligneCalc(l, f); tourn += c.sal; bonus += c.bon; if (c.fr > 0) n++; });
+    f.notes.forEach(function(x){ notes += +x.m || 0; });
+    return { tourn: r2(tourn), bonus: r2(bonus), notes: r2(notes), net: r2(tourn + bonus + notes), n: n };
+  }
+  function chargerPaie(force){
+    if (!$('paList')) return;
+    if (pa.charge && !force) { renderPaie(); return; }
+    $('paList').innerHTML = '<div class="hint">Chargement des fiches de paie…</div>';
+    return paieCall({ a: 'liste' }).then(function(d){
+      pa.periodes = d.periodes || []; pa.fiches = d.fiches || []; pa.charge = true;
+      if (!pa.periodes.some(function(p){ return p.periode === pa.p; })) pa.p = pa.periodes.length ? pa.periodes[0].periode : '';
+      renderPaie();
+    }).catch(function(e){
+      if (e.message === 'code') { store('t', null); tok = ''; return login(true); }
+      $('paList').innerHTML = '<div class="hint">Impossible de charger les fiches. <button class="btn" id="paRe">Réessayer</button></div>'; $('paRe').onclick = function(){ chargerPaie(true); };
+    });
+  }
+  function fichesDe(p){ return pa.fiches.filter(function(f){ return f.periode === p; }).sort(function(a, b){ return a.nom.localeCompare(b.nom, 'fr'); }); }
+  function renderPaie(){
+    var P = pa.periodes.filter(function(p){ return p.periode === pa.p; })[0];
+    $('paPer').innerHTML = pa.periodes.length ? pa.periodes.map(function(p){ var s = semP(p.periode);
+      return '<option value="' + esc(p.periode) + '"' + (p.periode === pa.p ? ' selected' : '') + '>Semaines ' + s.join(' et ') + ' · ' + String(p.periode).slice(0, 4) + '</option>'; }).join('') : '<option value="">Aucune facture encore</option>';
+    if (!P) { $('paRes').innerHTML = ''; $('paList').innerHTML = '<div class="hint">Aucune fiche pour l’instant. Elles se créent toutes seules quand la facture Selbilling de BD Media arrive par mail, ou avec « Générer depuis le dernier mail ».</div>'; badge('paie', ''); return; }
+    var F = fichesDe(pa.p), I = P.infos || {}, totNet = 0, aEnv = 0;
+    F.forEach(function(f){ var c = ficheCalc(f); f._c = c; totNet += c.net; if (f.statut !== 'envoyée') aEnv++; });
+    var ca = r2((I.caFacture || 0) + (I.corrections || []).reduce(function(a, c){ return a + (+c.m || 0); }, 0));
+    badge('paie', aEnv || '');
+    var alertes = '';
+    if ((I.sansChauffeur || []).length) alertes += '<details class="paAl"><summary>⚠️ <b>' + I.sansChauffeur.length + '</b> tournée' + (I.sansChauffeur.length > 1 ? 's' : '') + ' de la facture sans chauffeur dans Prestations (payées à personne)</summary><div>' +
+      I.sansChauffeur.map(function(x){ return 'S' + x.s + ' · ' + esc(x.n) + ' · ' + eurP(x.prix) + (x.sanc ? ' · <b style="color:var(--red)">sanction</b>' : ''); }).join('<br>') + '</div></details>';
+    if ((I.doubles || []).length) alertes += '<details class="paAl"><summary>⚠️ <b>' + I.doubles.length + '</b> tournée' + (I.doubles.length > 1 ? 's' : '') + ' comptée' + (I.doubles.length > 1 ? 's' : '') + ' à plusieurs chauffeurs</summary><div>' +
+      I.doubles.map(function(x){ return 'S' + esc(x.k.split('|')[0]) + ' · ' + esc(x.k.split('|')[1]) + ' : ' + x.chauffeurs.map(esc).join(', '); }).join('<br>') + '</div></details>';
+    if ((I.corrections || []).length) alertes += '<details class="paAl"><summary>📝 <b>' + I.corrections.length + '</b> correction' + (I.corrections.length > 1 ? 's' : '') + ' BD Media sur la facture</summary><div>' +
+      I.corrections.map(function(c){ return esc(c.l) + ' · <b>' + eurP(c.m) + '</b>'; }).join('<br>') + '</div></details>';
+    if (I.ecart && Math.abs(I.ecart) > 0.05) alertes += '<div class="paAl" style="padding:10px 12px">⚠️ La lecture de la facture ne tombe pas juste : écart de <b>' + eurP(I.ecart) + '</b> avec le total hors TVA. Vérifie les fiches ou relance « Générer ».</div>';
+    $('paRes').innerHTML = '<div class="tiles">' +
+      '<div class="tile"><b>' + F.length + '</b><span>fiches</span></div>' +
+      '<div class="tile"><b style="color:' + (aEnv ? 'var(--amber)' : 'var(--green)') + '">' + aEnv + '</b><span>à envoyer</span></div>' +
+      '<div class="tile"><b>' + eurP(totNet) + '</b><span>à payer aux chauffeurs</span></div>' +
+      '<div class="tile"><b>' + eurP(ca) + '</b><span>facture BD Media (HT)</span></div>' +
+      '<div class="tile"><b style="color:' + (ca - totNet >= 0 ? 'var(--green)' : 'var(--red)') + '">' + eurP(ca - totNet) + '</b><span>bénéfice</span></div></div>' +
+      '<div class="hint">Facture ' + esc(P.facture || '') + ' · lue le ' + (P.recu ? new Date(P.recu).toLocaleDateString('fr-BE') : '?') + ' · ' + (I.nbLignes || 0) + ' tournées dont ' + (I.sanctions || 0) + ' sanctionnée' + ((I.sanctions || 0) > 1 ? 's' : '') + '</div>' + alertes;
+    var q = ($('paQ').value || '').toLowerCase();
+    $('paList').innerHTML = '<div class="list">' + F.filter(function(f){ return !q || f.nom.toLowerCase().indexOf(q) >= 0; }).map(function(f){
+      var c = f._c, sanc = f.lignes.filter(function(l){ return l.sanc; }).length, abs = f.lignes.filter(function(l){ return l.absent; }).length;
+      return '<div class="paRow" data-c="' + esc(f.cle) + '"><div><b>' + esc(f.nom) + '</b><small>' + c.n + ' tournée' + (c.n > 1 ? 's' : '') + ' payée' + (c.n > 1 ? 's' : '') +
+        (sanc ? ' · <span style="color:var(--red)">' + sanc + ' sanction' + (sanc > 1 ? 's' : '') + '</span>' : '') + (abs ? ' · <span style="color:var(--amber)">' + abs + ' pas sur la facture</span>' : '') +
+        (f.notes.length ? ' · ' + f.notes.length + ' note' + (f.notes.length > 1 ? 's' : '') : '') + (f.bonus ? ' · <span class="tag t-bonus">Bonus</span>' : '') + '</small></div>' +
+        '<div class="paNet">' + eurP(c.net) + '<small>' + (f.statut === 'envoyée' ? '<span class="tag t-clos">Envoyée ' + (f.envoyeLe ? new Date(f.envoyeLe).toLocaleDateString('fr-BE') : '') + '</span>' : '<span class="tag t-pause">À envoyer</span>') + '</small></div></div>';
+    }).join('') + '</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('#paList .paRow'), function(r){ r.onclick = function(){ ouvrirFiche(r.dataset.c); }; });
+    if (pa.ouverte) renderFiche();
+  }
+  function ficheDe(cle){ return pa.fiches.filter(function(f){ return f.cle === cle; })[0]; }
+  function ouvrirFiche(cle){ pa.ouverte = cle; renderFiche(); $('paModal').classList.add('on'); document.body.style.overflow = 'hidden'; }
+  function fermerFiche(){ if (pa.sale) sauverFiche(); pa.ouverte = null; $('paModal').classList.remove('on'); document.body.style.overflow = ''; renderPaie(); }
+  function renderFiche(){
+    var f = ficheDe(pa.ouverte); if (!f) return;
+    var c = ficheCalc(f), s = semP(f.periode);
+    var lignes = f.lignes.map(function(l, i){
+      var lc = ligneCalc(l, f), spe = l.sanc || l.absent;
+      var payeSel = '<select data-i="' + i + '" data-k="pp">' + [100, 50, 0].map(function(v){ var cur = l.pp == null ? (spe ? 0 : 100) : +l.pp; return '<option value="' + v + '"' + (cur === v ? ' selected' : '') + '>' + v + ' %</option>'; }).join('') + '</select>';
+      return '<tr class="' + (l.sanc ? 'pSanc' : l.absent ? 'pAbs' : '') + '"><td>' + l.s + '</td><td><b>' + esc(l.n) + '</b>' +
+        (l.sanc ? '<small>Sanction qualité BD Media</small>' : l.absent ? '<small>Pas sur la facture BD Media</small>' : '') + (l.bp && f.bonus ? '<small>Bonus facture ' + l.bp + ' %</small>' : '') + '</td>' +
+        '<td class="n">' + l.bal + '</td><td><input data-i="' + i + '" data-k="t" inputmode="decimal" value="' + (l.t != null && l.t !== '' ? String(l.t).replace('.', ',') : '') + '" placeholder="' + String(f.tarif).replace('.', ',') + '"></td>' +
+        '<td>' + payeSel + '</td><td class="n" id="paB' + i + '">' + (lc.bon ? '+' + eurP(lc.bon) : '') + '</td><td class="n"><b id="paM' + i + '">' + eurP(lc.tot) + '</b></td></tr>';
+    }).join('');
+    var notes = f.notes.map(function(n, i){
+      return '<div class="paNote"><select data-n="' + i + '" data-k="sg"><option value="-"' + (+n.m <= 0 ? ' selected' : '') + '>− Retenue</option><option value="+"' + (+n.m > 0 ? ' selected' : '') + '>+ Ajout</option></select>' +
+        '<input data-n="' + i + '" data-k="l" value="' + esc(n.l) + '" placeholder="Libellé (ex. plein d’essence)"><input data-n="' + i + '" data-k="m" inputmode="decimal" value="' + (n.m ? String(Math.abs(n.m)).replace('.', ',') : '') + '" placeholder="Montant €">' +
+        '<button class="btn" data-del="' + i + '">✕</button></div>';
+    }).join('');
+    $('paBox').innerHTML = '<div class="paHead"><div><h3>' + esc(f.nom) + '</h3><small>Semaines ' + s.join(' et ') + ' · ' + (f.statut === 'envoyée' ? 'envoyée le ' + new Date(f.envoyeLe).toLocaleString('fr-BE', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : 'pas encore envoyée') + (f.tel ? ' · WhatsApp +' + esc(f.tel) : ' · <b style="color:var(--red)">pas de numéro WhatsApp</b>') + '</small></div><button class="btn" id="paX">✕</button></div>' +
+      '<div class="paSet"><label>Prix par boîte (€)<input id="paTarif" inputmode="decimal" value="' + String(f.tarif).replace('.', ',') + '"></label>' +
+      '<label class="paChk"><input type="checkbox" id="paBonus"' + (f.bonus ? ' checked' : '') + '> Bonus de la facture sur cette fiche</label></div>' +
+      '<div class="hint" style="margin:6px 0 4px">Tarif vide sur une ligne = prix par boîte du chauffeur. « Payé » : tu peux payer une tournée sanctionnée à 50 % ou 100 %.</div>' +
+      '<div class="paTw"><table class="paT"><thead><tr><th>Sem.</th><th>Tournée</th><th class="n">BAL</th><th>Tarif</th><th>Payé</th><th class="n">Bonus</th><th class="n">Montant</th></tr></thead><tbody>' + lignes + '</tbody></table></div>' +
+      '<h4 style="margin:14px 0 6px">Notes de crédit</h4><div id="paNotes">' + (notes || '<div class="hint" style="margin:0">Aucune note de crédit.</div>') + '</div><button class="btn" id="paAdd" style="margin-top:6px">+ Ajouter une note</button>' +
+      '<div class="paTot" id="paTot">' + totHtml(c) + '</div>' +
+      '<div class="paActs"><button class="btn" id="paPdf">📄 Voir le PDF</button><button class="btn" id="paTest">🧪 M’envoyer en test</button><button class="btn blue" id="paEnv">📲 Envoyer à ' + esc(f.nom.split(' ')[0]) + '</button></div>';
+    $('paX').onclick = fermerFiche;
+    $('paTarif').onchange = function(){ var v = parseFloat(this.value.replace(',', '.')); if (v > 0 && v < 1) { f.tarif = v; modif(); } else this.value = String(f.tarif).replace('.', ','); };
+    $('paBonus').onchange = function(){ f.bonus = this.checked; modif(); };
+    Array.prototype.forEach.call($('paBox').querySelectorAll('[data-i]'), function(e){ e.onchange = function(){
+      var l = f.lignes[+e.dataset.i];
+      if (e.dataset.k === 't') { var v = parseFloat(e.value.replace(',', '.')); l.t = v > 0 && v < 1 ? v : null; return modifDoux(); }
+      var p = +e.value, spe = l.sanc || l.absent; l.pp = (!spe && p === 100) || (spe && p === 0) ? null : p;
+      modif(); }; });
+    Array.prototype.forEach.call($('paBox').querySelectorAll('[data-n]'), function(e){ e.onchange = function(){
+      var n = f.notes[+e.dataset.n], m = Math.abs(parseFloat(String($('paBox').querySelector('input[data-n="' + e.dataset.n + '"][data-k="m"]').value).replace(',', '.')) || 0);
+      if (e.dataset.k === 'l') n.l = e.value;
+      n.m = ($('paBox').querySelector('select[data-n="' + e.dataset.n + '"]').value === '-' ? -1 : 1) * m;
+      modifDoux(); }; if (e.tagName === 'INPUT') e.oninput = e.onchange; });
+    Array.prototype.forEach.call($('paBox').querySelectorAll('[data-del]'), function(b){ b.onclick = function(){ f.notes.splice(+b.dataset.del, 1); modif(); }; });
+    $('paAdd').onclick = function(){ f.notes.push({ l: '', m: 0 }); renderFiche(); var i = $('paBox').querySelectorAll('.paNote input[data-k="l"]'); if (i.length) i[i.length - 1].focus(); };
+    $('paPdf').onclick = function(){ faireFichePdf(f).then(function(d){ d.doc.save(d.fichier); }).catch(function(e){ toast(e.message); }); };
+    $('paTest').onclick = function(){ envoyerFiche(f, true); };
+    $('paEnv').onclick = function(){
+      if (!f.tel) return toast('Pas de numéro WhatsApp pour ' + f.nom + ' dans Notion');
+      if (f.statut === 'envoyée' && !confirm('Cette fiche a déjà été envoyée. La renvoyer à ' + f.nom + ' ?')) return;
+      envoyerFiche(f, false);
+    };
+  }
+  function totHtml(c){ return '<span>Tournées ' + eurP(c.tourn) + (c.bonus ? ' · bonus ' + eurP(c.bonus) : '') + (c.notes ? ' · notes ' + (c.notes > 0 ? '+' : '') + eurP(c.notes) : '') + '</span><b>Net à payer : ' + eurP(c.net) + '</b>'; }
+  // changement dans un champ texte : on met à jour les montants sans redessiner (le curseur reste où il est)
+  function modifDoux(){
+    var f = ficheDe(pa.ouverte); if (!f) return; var c = ficheCalc(f); f.net = c.net; pa.sale = true;
+    f.lignes.forEach(function(l, i){ var lc = ligneCalc(l, f), m = $('paM' + i), b = $('paB' + i); if (m) m.textContent = eurP(lc.tot); if (b) b.textContent = lc.bon ? '+' + eurP(lc.bon) : ''; });
+    $('paTot').innerHTML = totHtml(c);
+    clearTimeout(tSave); tSave = setTimeout(sauverFiche, 900);
+  }
+  var tSave = null;
+  function modif(){
+    var f = ficheDe(pa.ouverte); if (!f) return; f.net = ficheCalc(f).net; pa.sale = true;
+    // garde le champ où l'utilisateur vient de cliquer après le nouvel affichage
+    var a = document.activeElement, sel = null;
+    if (a && $('paBox').contains(a)) { if (a.id) sel = '#' + a.id; else if (a.dataset.i) sel = '[data-i="' + a.dataset.i + '"][data-k="' + a.dataset.k + '"]'; else if (a.dataset.n) sel = '[data-n="' + a.dataset.n + '"][data-k="' + a.dataset.k + '"]'; }
+    renderFiche();
+    if (sel) { var e = $('paBox').querySelector(sel); if (e) { e.focus(); if (e.select && e.tagName === 'INPUT') e.select(); } }
+    clearTimeout(tSave); tSave = setTimeout(sauverFiche, 900);
+  }
+  function sauverFiche(fx){
+    var f = fx || ficheDe(pa.ouverte); if (!f) return Promise.resolve();
+    clearTimeout(tSave); pa.sale = false;
+    var notes = f.notes.filter(function(n){ return n.l || n.m; });
+    return paieCall({ a: 'sauver', cle: f.cle, tarif: f.tarif, bonus: f.bonus, lignes: f.lignes, notes: notes, net: ficheCalc(f).net })
+      .then(function(){ toast('Fiche enregistrée'); }).catch(function(){ toast('Échec de l’enregistrement'); pa.sale = true; });
+  }
+  function envoyerFiche(f, test, silencieux){
+    if (pa.envoi && !silencieux) return Promise.resolve(false);
+    pa.envoi = true;
+    var b = $('paEnv'), bt = $('paTest');
+    if (b && !silencieux) { b.disabled = bt.disabled = true; (test ? bt : b).textContent = 'Envoi…'; }
+    return sauverFiche(f).then(function(){ return faireFichePdf(f); }).then(function(d){
+      var data = d.doc.output('datauristring'); data = data.slice(data.indexOf(',') + 1);
+      return paieCall({ a: 'envoyer', cle: f.cle, pdf: data, fichier: d.fichier, net: ficheCalc(f).net, test: !!test });
+    }).then(function(r){
+      if (!r.ok) throw new Error('WhatsApp a refusé l’envoi' + (r.erreur && /template|132001|132000/.test(r.erreur) ? ' (modèle pas encore validé par Meta et pas de conversation ouverte)' : ''));
+      if (!test) { f.statut = 'envoyée'; f.envoyeLe = new Date().toISOString(); }
+      if (!silencieux) toast(test ? 'Envoyée sur ton WhatsApp (test)' : 'Fiche envoyée à ' + f.nom);
+      return true;
+    }).catch(function(e){ if (!silencieux) toast(e.message || 'Échec de l’envoi'); return false; })
+      .then(function(ok){ pa.envoi = false; if (pa.ouverte === f.cle) renderFiche(); else if (!silencieux) renderPaie(); return ok; });
+  }
+  function envoyerTout(){
+    var F = fichesDe(pa.p).filter(function(f){ return f.statut !== 'envoyée' && f.tel && ficheCalc(f).net > 0; });
+    if (!F.length) return toast('Toutes les fiches sont déjà envoyées');
+    if (!confirm('Envoyer ' + F.length + ' fiche' + (F.length > 1 ? 's' : '') + ' de paie par WhatsApp aux chauffeurs ?')) return;
+    var b = $('paTout'), i = 0, ok = 0, ko = [];
+    b.disabled = true;
+    (function suite(){
+      if (i >= F.length) { b.disabled = false; b.textContent = '📲 Envoyer toutes les fiches'; renderPaie(); toast(ok + ' fiche' + (ok > 1 ? 's' : '') + ' envoyée' + (ok > 1 ? 's' : '') + (ko.length ? ' · échec : ' + ko.join(', ') : '')); return; }
+      var f = F[i++]; b.textContent = 'Envoi ' + i + '/' + F.length + '…';
+      envoyerFiche(f, false, true).then(function(r){ if (r) ok++; else ko.push(f.nom); suite(); });
+    })();
+  }
+  // ---- PDF de la fiche (même présentation que les fiches faites à la main) ----
+  function faireFichePdf(f){
+    return chargerJsPdf().then(function(){
+      var doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' }), X = 18, W = 174, y = 18, BLEU = [56, 182, 255], ROUGE = [192, 57, 43], ORANGE = [211, 84, 0], FOND = [234, 246, 255], LIGNE = [204, 204, 204];
+      var s = semP(f.periode), c = ficheCalc(f), avecBonus = c.bonus > 0;
+      var cols = avecBonus ? [13, 77, 18, 18, 20, 28] : [14, 90, 20, 20, 30];
+      function saut(h){ if (y + h > 282) { doc.addPage(); y = 18; } }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(0); doc.text('ZIANI', X, y);
+      doc.setTextColor(BLEU[0], BLEU[1], BLEU[2]); doc.text('TRANSPORT', X + doc.getTextWidth('ZIANI '), y);
+      y += 11; doc.setTextColor(0); doc.setFontSize(18); doc.text('Fiche de paie chauffeur', 105, y, { align: 'center' });
+      y += 8; doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold'); doc.text('Chauffeur : ', X, y); doc.setFont('helvetica', 'normal'); doc.text(f.nom, X + doc.getTextWidth('Chauffeur : '), y);
+      var per = 'semaines ' + s.join(' et ') + ' / ' + String(f.periode).slice(0, 4);
+      doc.setFont('helvetica', 'bold'); doc.text('Période : ', X + 95, y); doc.setFont('helvetica', 'normal'); doc.text(per, X + 95 + doc.getTextWidth('Période : '), y);
+      y += 5.5; doc.setFont('helvetica', 'bold'); doc.text('Tarif : ', X, y); doc.setFont('helvetica', 'normal');
+      var spe = f.lignes.some(function(l){ return l.t != null && l.t !== '' && +l.t !== +f.tarif; });
+      doc.text(tarifP(f.tarif) + ' par boîte aux lettres (BAL)' + (spe ? ' ; tarif propre à certains secteurs indiqué ligne par ligne' : ''), X + doc.getTextWidth('Tarif : '), y);
+      y += 6;
+      function rangee(vals, opt){
+        opt = opt || {}; saut(6.4);
+        if (opt.fond) { doc.setFillColor(opt.fond[0], opt.fond[1], opt.fond[2]); doc.rect(X, y, W, 6.4, 'F'); }
+        doc.setDrawColor(LIGNE[0], LIGNE[1], LIGNE[2]); doc.setLineWidth(0.15); doc.rect(X, y, W, 6.4);
+        doc.setFont('helvetica', opt.gras ? 'bold' : 'normal'); doc.setFontSize(9);
+        var col = opt.couleur || [0, 0, 0]; doc.setTextColor(col[0], col[1], col[2]);
+        var x = X;
+        vals.forEach(function(v, i){
+          var w = cols[i], droite = i >= 2;
+          var t = String(v == null ? '' : v).replace(/\u2212/g, '-'); while (t.length > 3 && doc.getTextWidth(t) > w - 2.5) t = t.slice(0, -2) + '…';
+          doc.text(t, droite ? x + w - 1.5 : x + 1.5, y + 4.4, { align: droite ? 'right' : 'left' }); x += w;
+        });
+        y += 6.4;
+      }
+      rangee(avecBonus ? ['Sem.', 'Tournée', 'BAL', 'Tarif', 'Bonus', 'Montant'] : ['Sem.', 'Tournée', 'BAL', 'Tarif', 'Montant'], { fond: BLEU, gras: true, couleur: [255, 255, 255] });
+      var totBal = 0, nPay = 0;
+      s.forEach(function(wk){
+        var L = f.lignes.filter(function(l){ return l.s === wk; }); if (!L.length) return;
+        var sb = 0, sm = 0, k = 0;
+        L.forEach(function(l){
+          var lc = ligneCalc(l, f), lab = l.n, couleur = null;
+          if (l.sanc || l.absent) {
+            var cause = l.sanc ? 'sanction' : 'non facturée';
+            if (lc.fr === 0) { lab += ' – ' + cause + ', non payée'; couleur = ROUGE; } else { lab += ' – ' + cause + ', payée à ' + Math.round(lc.fr * 100) + ' %'; couleur = ORANGE; }
+          } else if (lc.fr < 1) { lab += ' – payée à ' + Math.round(lc.fr * 100) + ' %'; couleur = ORANGE; }
+          var v = [String(wk), lab, String(l.bal), tarifP(lc.t)]; if (avecBonus) v.push(lc.bon ? eurP(lc.bon) : ''); v.push(eurP(lc.tot));
+          rangee(v, { couleur: couleur });
+          if (lc.fr > 0) { sb += l.bal; k++; } sm += lc.tot;
+        });
+        var v2 = ['', 'Sous-total semaine ' + wk + ' (' + k + ' tournée' + (k > 1 ? 's' : '') + ' payée' + (k > 1 ? 's' : '') + ')', String(sb), '']; if (avecBonus) v2.push(''); v2.push(eurP(sm));
+        rangee(v2, { fond: FOND, gras: true });
+        totBal += sb; nPay += k;
+      });
+      var v3 = ['', 'TOTAL (' + nPay + ' tournée' + (nPay > 1 ? 's' : '') + ' payée' + (nPay > 1 ? 's' : '') + ')', String(totBal), '']; if (avecBonus) v3.push(''); v3.push(eurP(c.tourn + c.bonus));
+      rangee(v3, { fond: BLEU, gras: true, couleur: [255, 255, 255] });
+      var notes = f.notes.filter(function(n){ return n.l || n.m; });
+      if (notes.length) {
+        y += 5; saut(20);
+        var cw = cols; cols = [W - 32, 0.001, 32];
+        rangee(['Notes de crédit', '', 'Montant'], { fond: [85, 85, 85], gras: true, couleur: [255, 255, 255] });
+        notes.forEach(function(n){ rangee([n.l || (n.m < 0 ? 'Retenue' : 'Ajout'), '', (n.m > 0 ? '+ ' : '') + eurP(n.m)]); });
+        rangee(['Total des notes de crédit', '', (c.notes > 0 ? '+ ' : '') + eurP(c.notes)], { gras: true, fond: FOND });
+        cols = cw;
+        y += 5; saut(12); doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(0);
+        doc.text(('Tournées : ' + eurP(c.tourn + c.bonus) + '    Notes de crédit : ' + (c.notes > 0 ? '+ ' : '') + eurP(c.notes)).replace(/\u2212/g, '-'), X, y);
+      }
+      y += 8; saut(10); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(0); doc.text(('Net à payer : ' + eurP(c.net)).replace(/\u2212/g, '-'), X, y);
+      var sanc = f.lignes.filter(function(l){ return l.sanc; });
+      if (sanc.length) { y += 7; saut(8); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(85, 85, 85);
+        doc.text(doc.splitTextToSize('Les tournées avec une sanction qualité BD Media ne sont pas payées' + (sanc.some(function(l){ return payeFrac(l) > 0; }) ? ', sauf celles indiquées avec un pourcentage.' : '.'), W), X, y); }
+      var fichier = ('Fiche de paie ' + f.nom + ' S' + s.join('-') + '.pdf').replace(/[^\w .\-À-ÿ]/g, '');
+      return { doc: doc, fichier: fichier };
+    });
+  }
+  function initPaie(){
+    $('paPer').onchange = function(){ pa.p = this.value; store('paieP', pa.p); renderPaie(); };
+    $('paQ').oninput = renderPaie;
+    $('paGen').onclick = function(){
+      if (!confirm('Relire la dernière facture Selbilling reçue par mail et refaire les fiches ? Les réglages déjà faits (tarifs, notes de crédit, envois) sont gardés.')) return;
+      var b = this; b.disabled = true; b.textContent = 'Lecture de la facture…';
+      paieCall({ a: 'generer' }).then(function(){ toast('Lecture lancée : les fiches arrivent dans 1 à 2 minutes'); setTimeout(function(){ chargerPaie(true); }, 75000); setTimeout(function(){ chargerPaie(true); }, 140000); })
+        .catch(function(){ toast('Échec du lancement'); })
+        .then(function(){ setTimeout(function(){ b.disabled = false; b.textContent = '🔄 Générer depuis le dernier mail'; }, 5000); });
+    };
+    $('paTout').onclick = envoyerTout;
+    $('paRefresh').onclick = function(){ chargerPaie(true); };
+    $('paModal').onclick = function(e){ if (e.target === this) fermerFiche(); };
+  }
 
   function load(first){
     if (!tok) return login();
