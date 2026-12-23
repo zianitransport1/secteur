@@ -75,6 +75,7 @@
   .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;margin-left:6px;vertical-align:2px}
   .tag.rep{background:#fef3c7;color:#92400e}
   .tag.ok{background:#dcfce7;color:#166534}
+  .tag.pause{background:#fef3c7;color:#92400e}
   .tag.done{background:#16a34a;color:#fff}
   .card.locked{opacity:.75;background:#f8fafc}
   .card.locked .ic{background:#dcfce7}
@@ -295,7 +296,24 @@
   var key = new URLSearchParams(location.search).get('k') || (NATIVE ? savedKey() : '');
   var NL = String.fromCharCode(10);
   var $ = function(id){ return document.getElementById(id); };
-  function ls(k, v){ try { if (v === undefined) return JSON.parse(localStorage.getItem('mt_' + key + '_' + k) || 'null'); localStorage.setItem('mt_' + key + '_' + k, JSON.stringify(v)); } catch (e) { return null; } }
+  function ls(k, v){
+    try { if (v === undefined) return JSON.parse(localStorage.getItem('mt_' + key + '_' + k) || 'null'); localStorage.setItem('mt_' + key + '_' + k, JSON.stringify(v)); }
+    catch (e) {
+      if (v === undefined) return null;
+      // Mémoire pleine : on vide les cartes en cache (re-téléchargeables) pour que le tracé passe toujours
+      try { libererCaches(k); localStorage.setItem('mt_' + key + '_' + k, JSON.stringify(v)); } catch (e2) { return null; }
+    }
+  }
+  function libererCaches(garder){
+    try { for (var i = localStorage.length - 1; i >= 0; i--) { var n = localStorage.key(i);
+      if (n && n.indexOf('mt_') === 0 && /_map_/.test(n) && n !== 'mt_' + key + '_' + garder) localStorage.removeItem(n); } } catch (e) {}
+  }
+  // Ménage : supprime tout ce qui appartient aux semaines passées (cartes, tracés, %…), sur ce téléphone
+  function menageSemaines(){
+    if (!data) return; var w = data.annee + '-' + data.semaine;
+    try { for (var i = localStorage.length - 1; i >= 0; i--) { var n = localStorage.key(i), m = n && /_(\d{4}-\d{1,2})(_|$)/.exec(n);
+      if (n && n.indexOf('mt_') === 0 && m && m[1] !== w) localStorage.removeItem(n); } } catch (e) {}
+  }
   function lsDel(k){ try { localStorage.removeItem('mt_' + key + '_' + k); } catch (e) {} }
 
   function show(id){ ['home','qr','mapScreen'].forEach(function(s){ $(s).classList.toggle('on', s === id); }); if (id === 'mapScreen' && map) setTimeout(function(){ map.invalidateSize(); }, 50); }
@@ -654,11 +672,14 @@
     if (!data.secteurs.length) { box.innerHTML = '<div class="empty">Aucun secteur ne t’est attribué cette semaine.<br>Demande à ton responsable.</div>'; return; }
     data.secteurs.forEach(function(s){
       var b = document.createElement('button'); b.className = 'card';
-      var p = ls('pct_' + wk() + '_' + s.id), cp = clos(s.id);
+      var p = ls('pct_' + wk() + '_' + s.id), cp = clos(s.id), es = etatsSrv[s.id];
+      if (es && es.pct != null && (p == null || es.pct > p)) p = es.pct;
       b.innerHTML = '<span class="ic">📍</span><span class="tx"><b></b><small></small></span><span class="pc"></span>';
       b.querySelector('b').textContent = s.nom;
       if (s.remplacement) b.querySelector('b').insertAdjacentHTML('beforeend', '<span class="tag rep">Remplacement</span>');
       if (cp != null) { b.className = 'card locked'; b.querySelector('.ic').textContent = '✅'; b.querySelector('b').insertAdjacentHTML('beforeend', '<span class="tag done">Clôturé</span>'); if (cp >= 0) p = cp; }
+      else if (es && es.etat === 'pause') b.querySelector('b').insertAdjacentHTML('beforeend', '<span class="tag pause">En pause</span>');
+      else if (es && (es.etat === 'en cours' || es.etat === 'rouvert')) b.querySelector('b').insertAdjacentHTML('beforeend', '<span class="tag ok">En cours</span>');
       else if (ls('scan_' + wk() + '_' + s.id)) b.querySelector('b').insertAdjacentHTML('beforeend', '<span class="tag ok">QR scanné</span>');
       var dep = depotDe(s), npl = plaintesDe(s).length;
       b.querySelector('small').textContent = (s.boites ? s.boites + ' boîtes' : 'Pas de bon BD Media cette semaine') + (dep ? ' · 🏭 ' + dep : '') + (s.kml ? '' : ' · carte pas encore disponible');
@@ -674,7 +695,7 @@
   }
   function loadHome(){
     msg('<div class="spin"></div>Chargement de tes secteurs…');
-    api({ a:'init' }).then(function(d){ data = d; ls('init', d); hideMsg(); renderHome(); show('home'); flushPend(); refreshEtats(); autoResume(); loadExtra(); tuVerifier(); })
+    api({ a:'init' }).then(function(d){ data = d; menageSemaines(); ls('init', d); hideMsg(); renderHome(); show('home'); flushPend(); refreshEtats(); autoResume(); loadExtra(); tuVerifier(); })
       .catch(function(e){
         if (e.message === 'lien') {
           if (NATIVE) return msg('Ce lien n’est pas valide.<br>Demande ton lien à ton responsable.', 'Saisir un autre lien', askKey);
@@ -859,6 +880,16 @@
   function saveLocal(){ if (!trDirty) return; trDirty = false; if (liveTr) ls('trace_' + liveWk, liveTr.slice(-20000)); ls('q', queue.slice(-3000)); }
   setInterval(saveLocal, 20000);
   function allPoints(){ return serverPts.concat(liveTrace()); }
+  // « v1;N;a.b.c|… » : pour chaque rue, longueurs alternées de points pas faits / faits (voir encodeRues)
+  function restaurerRues(id){
+    var e = etatsSrv[id], r = e && e.rues;
+    if (!r || !/^v1;\d+;/.test(r)) return;
+    var parts = r.split(';'), n = +parts[1], rs = (parts.slice(2).join(';')).split('|');
+    if (n !== streets.length || rs.length !== n) return;                 // carte changée depuis : on ne touche à rien
+    for (var i = 0; i < n; i++) { var runs = rs[i].split('.').map(Number), tot = 0; runs.forEach(function(x){ tot += x; }); if (tot !== streets[i].samp.length) return; }
+    streets.forEach(function(st, i){ var runs = rs[i].split('.').map(Number), idx = 0, ok = false;
+      runs.forEach(function(x){ for (var j = 0; j < x; j++) st.samp[idx + j].keep = ok; idx += x; ok = !ok; }); });
+  }
   function compute(){
     var grid = {};
     allPoints().forEach(function(p){ var q = xy(p), k = Math.floor(q[0] / R) + ':' + Math.floor(q[1] / R); (grid[k] = grid[k] || []).push(q); });
@@ -869,7 +900,7 @@
     streets.forEach(function(s){
       var L0 = 0, Ld = 0, runs = [], curRun = null;
       s.samp.forEach(function(p, i){
-        p.ok = near(p.x, p.y);
+        p.ok = !!p.keep || near(p.x, p.y);
         if (i > 0) { var q = s.samp[i-1], d = Math.hypot(p.x - q.x, p.y - q.y); L0 += d; if (p.ok && q.ok) Ld += d; else if (p.ok || q.ok) Ld += d / 2; }
         if (!curRun || curRun.ok !== p.ok) { if (curRun) curRun.c.push(p.ll); curRun = { ok: p.ok, c: [p.ll] }; runs.push(curRun); } else curRun.c.push(p.ll);
       });
@@ -927,7 +958,7 @@
     gSector.clearLayers(); gStreets.clearLayers(); gTrace.clearLayers();
     if (!d.kml) { streets = []; sectorPoly = null; $('pct').textContent = '–'; $('cnt').textContent = ''; $('rest').textContent = '';
       $('list').innerHTML = ''; drawPlaintes(); setLive('La carte de ce secteur n’est pas encore dans Notion · ton trajet est quand même enregistré', true); return; }
-    var k = parseKml(d.kml); sectorPoly = k.poly; streets = prepareStreets(k.streets);
+    var k = parseKml(d.kml); sectorPoly = k.poly; streets = prepareStreets(k.streets); restaurerRues(s.id);
     if (sectorPoly) L.polygon(sectorPoly, { color:'#00c800', weight:4, fillColor:'#00c800', fillOpacity:.06 }).addTo(gSector);
     drawAll(); drawPlaintes();
     if (pausePendante && cur && cur.id === s.id) { pausePendante = false; setCtrl('paused'); sendProg('pause');
