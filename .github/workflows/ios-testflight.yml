@@ -1,4 +1,4 @@
-# Relance (file macOS saturée) 23/12
+# Relance 23/12 : Mac Intel (file des Mac arm64 saturée)
 # Compile l'app iPhone « Ma tournée » sur un Mac de GitHub et l'envoie sur TestFlight.
 # Lancement manuel : onglet Actions > « App iPhone → TestFlight » > Run workflow.
 #
@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ${{ inputs.mac || 'macos-latest' }}
+    runs-on: ${{ inputs.mac || 'macos-15-intel' }}
     timeout-minutes: 60
     defaults:
       run:
