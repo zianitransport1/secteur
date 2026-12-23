@@ -47,7 +47,7 @@ Génère le PDF de proposition envoyé aux chauffeurs, toujours avec la même mi
 à ne pas modifier sans accord). Secteurs = bons BD Media de la semaine choisie (workflow n8n « Ma tournée — Propositions (admin) »,
 webhook `tournee-proposition`, qui donne aussi le prix maximum officiel du diesel B7 et de l’essence 95 E10 via fuel-prices.eu).
 Prix par boîte et code postal de départ tapés à chaque fois ; km et temps de route calculés par Google Maps (Routes API) (départ → dépôt → secteurs → retour)
-+ 15 km par secteur ; consommation 7,5 L/100 km sur la route et 12 L/100 km en tournée (stop & go) ; temps de distribution à 200 et 150 boîtes/h.
++ km des rues à livrer de la carte KML de chaque secteur (x 1,2 ; 15 km si pas de carte) ; consommation 7,5 L/100 km sur la route et 12 L/100 km en tournée (stop & go) ; temps de distribution à 200 et 150 boîtes/h.
 
 ### Adresses à plainte (onglet « ⚠️ Plaintes »)
 

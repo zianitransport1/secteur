@@ -245,7 +245,7 @@
       '<div class="tools"><select id="tuCh"><option value="">Choisir un chauffeur…</option></select><button class="btn blue" id="tuGo">📲 Activer le tutoriel</button></div><div id="tuList"><div class="hint">Chargement…</div></div></section>' +
       '<section class="view" id="v-bonus"><div class="vt"><h2>⭐ Bonus de couverture</h2><div class="hint">Activé = bonus de 15 % à 98 %, visible seulement par ce chauffeur (« Bonus de 15 % gagné » quand il clôture à 98 % ou plus) et compté sur sa fiche de paie. Non activé = le chauffeur ne voit jamais de bonus. Dans l’appli, tout le monde voit qu’un secteur est payé à partir de 98 %.</div></div>' +
       '<div class="drivers" id="drivers"></div></section>' +
-      '<section class="view" id="v-proposition"><div class="vt"><h2>📄 Proposition de secteurs</h2><div class="hint">Coche les secteurs (bons BD Media de la semaine choisie en haut), tape le prix par boîte et le code postal de départ du chauffeur, puis génère le PDF. Les km et le temps de route viennent de Google Maps (départ → dépôt → secteurs → retour), le carburant (diesel ou essence 95) au prix maximum officiel du jour, 7,5 L/100 km sur la route et 12 L/100 km en tournée (stop & go, 15 km par secteur). Le PDF a toujours la même mise en page.</div></div>' +
+      '<section class="view" id="v-proposition"><div class="vt"><h2>📄 Proposition de secteurs</h2><div class="hint">Coche les secteurs (bons BD Media de la semaine choisie en haut), tape le prix par boîte et le code postal de départ du chauffeur, puis génère le PDF. Les km et le temps de route viennent de Google Maps (départ → dépôt → secteurs → retour), le carburant (diesel ou essence 95) au prix maximum officiel du jour, 7,5 L/100 km sur la route et 12 L/100 km en tournée (stop & go, km des rues de la carte KML du secteur). Le PDF a toujours la même mise en page.</div></div>' +
       '<div class="prf"><label>Prix par boîte (€)<input id="prPrix" inputmode="decimal" placeholder="ex. 0,13"></label>' +
       '<label>Code postal de départ<input id="prCommune" inputmode="numeric" maxlength="4" placeholder="ex. 1070"></label>' +
       '<label>Dépôt<select id="prDepot" style="border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-weight:500;background:#fff"></select><small id="prDepotH"></small></label>' +
@@ -678,7 +678,7 @@
     Array.prototype.forEach.call($('prList').querySelectorAll('input'), function(i){ i.onchange = function(){ if (i.checked) pr.sel[i.dataset.b] = 1; else delete pr.sel[i.dataset.b]; pr.trajet = null; majDepot(); renderPropo(); }; });
     var C = choisis(), tot = C.reduce(function(a, s){ return a + s.boites; }, 0);
     $('prSel').innerHTML = C.length ? '<b>' + C.length + ' secteur' + (C.length > 1 ? 's' : '') + '</b> · ' + nb(tot) + ' boîtes : ' + C.map(function(s){ return esc(s.nom); }).join(', ') : 'Aucun secteur coché.';
-    $('prTrajet').innerHTML = pr.trajet ? 'Trajet Google Maps : <b>' + pr.trajet.kmRoute + ' km</b> (aller-retour, avec le dépôt) + ' + C.length * KM_SECTEUR + ' km dans les secteurs · ' + dureeTxt(pr.trajet.minSens) + ' de route dans chaque sens' + (pr.trajet.note ? '<br><span style="color:var(--amber)">' + esc(pr.trajet.note) + '</span>' : '') : '';
+    $('prTrajet').innerHTML = pr.trajet ? 'Trajet Google Maps : <b>' + pr.trajet.kmRoute + ' km</b> (aller-retour, avec le dépôt) + <b>' + pr.trajet.kmSect + ' km</b> dans les secteurs (rues des cartes KML) · ' + dureeTxt(pr.trajet.minSens) + ' de route dans chaque sens' + (pr.trajet.note ? '<br><span style="color:var(--amber)">' + esc(pr.trajet.note) + '</span>' : '') + (pr.trajet.sansKml.length ? '<br><span style="color:var(--amber)">Pas de carte KML trouvée pour ' + esc(pr.trajet.sansKml.join(', ')) + ' : ' + KM_SECTEUR + ' km comptés par secteur.</span>' : '') : '';
   }
   function majDepot(){
     var C = choisis(), d = C.length ? C[0].depot : '';
@@ -703,6 +703,43 @@
     });
     return gmP;
   }
+  // Km dans chaque secteur : longueur des rues à livrer (lignes fluo) de sa carte KML Notion, x 1,2 pour les liaisons entre rues.
+  // Sans carte trouvée : 15 km forfaitaires.
+  var COEF_RUES = 1.2; pr.kmKml = {};
+  function normSect(x){ return plNorm(String(x || '').replace(/^\s*st(?=[\s-])/i, 'Sint')); }
+  function idNotion(s){
+    var n = normSect(s.nom), L = ((data && data.secteurs) || []).concat((data && data.libres) || []);
+    for (var i = 0; i < L.length; i++) if (normSect(L[i].nom) === n) return L[i].secteur;
+    return null;
+  }
+  function kmRues(kml){
+    var doc = new DOMParser().parseFromString(kml, 'text/xml'), km = 0;
+    Array.prototype.forEach.call(doc.getElementsByTagName('LineString'), function(ls){
+      var c = ((ls.getElementsByTagName('coordinates')[0] || {}).textContent || '').trim().split(/\s+/).map(function(x){ return x.split(',').map(Number); });
+      for (var i = 1; i < c.length; i++) {
+        var la1 = c[i - 1][1] * Math.PI / 180, la2 = c[i][1] * Math.PI / 180, dl = la2 - la1, dn = (c[i][0] - c[i - 1][0]) * Math.PI / 180;
+        var a = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(la1) * Math.cos(la2) * Math.sin(dn / 2) * Math.sin(dn / 2);
+        if (a === a) km += 2 * 6371 * Math.asin(Math.sqrt(a));
+      }
+    });
+    return km;
+  }
+  function kmSecteur(s){
+    var id = idNotion(s);
+    if (!id) return Promise.resolve(null);
+    if (pr.kmKml[id] !== undefined) return Promise.resolve(pr.kmKml[id]);
+    return call({ a: 'carte', s: id, w: w }).then(function(d){
+      var k = d && d.kml ? kmRues(d.kml) : 0;
+      pr.kmKml[id] = k > 0.5 ? Math.round(k * COEF_RUES) : null; return pr.kmKml[id];
+    }).catch(function(){ return null; });
+  }
+  function kmSecteurs(C){
+    return Promise.all(C.map(kmSecteur)).then(function(L){
+      var tot = 0, sans = [];
+      L.forEach(function(k, i){ if (k) tot += k; else { tot += KM_SECTEUR; sans.push(C[i].nom); } });
+      return { km: tot, sans: sans };
+    });
+  }
   function calculerTrajet(){
     var C = choisis(), dep = $('prCommune').value.replace(/\D/g, '');
     if (!C.length) return Promise.reject(new Error('Coche au moins un secteur'));
@@ -711,7 +748,7 @@
     if (depot) arrets.push(depot + ', Belgique');
     C.forEach(function(s){ var l = localite(s.nom); if (l && !vus[l.toLowerCase()]) { vus[l.toLowerCase()] = 1; arrets.push(l + ', Belgique'); } });
     var note = depot ? '' : 'Dépôt non compté dans les km' + (dp ? ' (adresse du dépôt ' + dp.nom + ' pas encore connue).' : '.');
-    function fini(m, s0, s1){ pr.trajet = { kmRoute: Math.round(m / 1000), minSens: (s0 + s1) / 2 / 60, depart: dep, note: note, depotNom: dp ? dp.nom.replace(/\s*\(.*?\)/, '') : '' }; return pr.trajet; }
+    function fini(m, s0, s1){ pr.trajet = { kmRoute: Math.round(m / 1000), minSens: (s0 + s1) / 2 / 60, depart: dep, note: note, depotNom: dp ? dp.nom.replace(/\s*\(.*?\)/, '') : '', kmSect: C.length * KM_SECTEUR, sansKml: [] }; return pr.trajet; }
     // 1) Nouvelle API Google « Routes » (Route.computeRoutes)
     function viaRoutes(){
       return google.maps.importLibrary('routes').then(function(lib){
@@ -738,6 +775,7 @@
           });
       });
     }
+    var kmP = kmSecteurs(C);
     return chargerGoogle().then(function(){
       return viaRoutes().catch(function(e1){
         console.warn('Routes API :', e1);
@@ -748,7 +786,7 @@
           throw new Error('Google Maps n’a pas trouvé l’itinéraire. Vérifie le code postal de départ et le dépôt.');
         });
       });
-    });
+    }).then(function(t){ return kmP.then(function(k){ t.kmSect = k.km; t.sansKml = k.sans; return t; }); });
   }
   function nombre(id){ return parseFloat(String($(id).value).replace(',', '.')); }
   function genererPdf(){
@@ -773,7 +811,7 @@
     var doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' });
     var X = 20, W = 170, y = 22, BLEU = [56, 182, 255], GRIS = [100, 116, 139], LIGNE = [221, 221, 221], FOND = [234, 246, 255];
     var tot = C.reduce(function(a, s){ return a + s.boites; }, 0), paie = tot * prix;
-    var kmSect = C.length * KM_SECTEUR, lRoute = tr.kmRoute * CONSO / 100, lTournee = kmSect * CONSO_TOURNEE / 100, litres = lRoute + lTournee, ess = litres * diesel, net = paie - ess;
+    var kmSect = tr.kmSect || C.length * KM_SECTEUR, lRoute = tr.kmRoute * CONSO / 100, lTournee = kmSect * CONSO_TOURNEE / 100, litres = lRoute + lTournee, ess = litres * diesel, net = paie - ess;
     var depot = tr.depotNom || '';
     function k1(n){ return n.toFixed(1).replace('.', ','); }
     function env(s){ return 'env. ' + s; }
@@ -810,7 +848,7 @@
     note('Plus environ ' + dureeTxt(tr.minSens) + ' de route dans chaque sens depuis le ' + tr.depart + '. Tournée prévue en 1 seule journée.');
     // Essence
     titre('Coût essence (estimation)');
-    tableau([['Trajet ' + tr.depart + ' - dépôt - secteurs - retour (Google Maps)', env(tr.kmRoute + ' km')], ['Déplacements dans les secteurs', env(kmSect + ' km')],
+    tableau([['Trajet ' + tr.depart + ' - dépôt - secteurs - retour (Google Maps)', env(tr.kmRoute + ' km')], ['Déplacements dans les secteurs (rues de la carte)', env(kmSect + ' km')],
       ['Consommation route (' + k1(CONSO) + ' L/100 km)', env(k1(lRoute) + ' L')], ['Consommation en tournée, stop & go (' + k1(CONSO_TOURNEE).replace(',0', '') + ' L/100 km)', env(k1(lTournee) + ' L')], [carbu.nom + ' (' + (carbu.officiel ? 'prix max. ' : '') + diesel.toFixed(3).replace('.', ',') + ' €/L)', env(Math.round(ess) + ' €')]], true);
     note('Estimation au départ du ' + tr.depart + ' ; le coût réel dépend du véhicule et de la station.');
     // Net
