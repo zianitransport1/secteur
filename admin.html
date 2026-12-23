@@ -245,7 +245,7 @@
       '<div class="tools"><select id="tuCh"><option value="">Choisir un chauffeur…</option></select><button class="btn blue" id="tuGo">📲 Activer le tutoriel</button></div><div id="tuList"><div class="hint">Chargement…</div></div></section>' +
       '<section class="view" id="v-bonus"><div class="vt"><h2>⭐ Bonus de couverture</h2><div class="hint">Activé = bonus de 15 % à 98 %, visible seulement par ce chauffeur (« Bonus de 15 % gagné » quand il clôture à 98 % ou plus) et compté sur sa fiche de paie. Non activé = le chauffeur ne voit jamais de bonus. Dans l’appli, tout le monde voit qu’un secteur est payé à partir de 98 %.</div></div>' +
       '<div class="drivers" id="drivers"></div></section>' +
-      '<section class="view" id="v-proposition"><div class="vt"><h2>📄 Proposition de secteurs</h2><div class="hint">Coche les secteurs (bons BD Media de la semaine choisie en haut), tape le prix par boîte et le code postal de départ du chauffeur, puis génère le PDF. Les km et le temps de route viennent de Google Maps (départ → dépôt → secteurs → retour), le carburant (diesel ou essence 95) au prix maximum officiel du jour, 6,5 L/100 km. Le PDF a toujours la même mise en page.</div></div>' +
+      '<section class="view" id="v-proposition"><div class="vt"><h2>📄 Proposition de secteurs</h2><div class="hint">Coche les secteurs (bons BD Media de la semaine choisie en haut), tape le prix par boîte et le code postal de départ du chauffeur, puis génère le PDF. Les km et le temps de route viennent de Google Maps (départ → dépôt → secteurs → retour), le carburant (diesel ou essence 95) au prix maximum officiel du jour, 7,5 L/100 km sur la route et 12 L/100 km en tournée (stop & go, 15 km par secteur). Le PDF a toujours la même mise en page.</div></div>' +
       '<div class="prf"><label>Prix par boîte (€)<input id="prPrix" inputmode="decimal" placeholder="ex. 0,13"></label>' +
       '<label>Code postal de départ<input id="prCommune" inputmode="numeric" maxlength="4" placeholder="ex. 1070"></label>' +
       '<label>Dépôt<select id="prDepot" style="border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-weight:500;background:#fff"></select><small id="prDepotH"></small></label>' +
@@ -625,9 +625,9 @@
   // ================= Proposition de secteurs (PDF, toujours la même mise en page) =================
   // Secteurs = bons BD Media de la semaine choisie (workflow n8n « Ma tournée — Propositions (admin) »).
   // Prix par boîte et commune de départ tapés à chaque fois. Km et temps de route : Google Maps (itinéraire
-  // départ → dépôt → secteurs → retour). Diesel : prix maximum officiel du jour. Consommation fixe 6,5 L/100 km.
+  // départ → dépôt → secteurs → retour). Diesel : prix maximum officiel du jour. Consommation : 7,5 L/100 km sur la route, 12 L/100 km dans les secteurs (stop & go), 15 km par secteur.
   var PROPO = 'https://ziani1.app.n8n.cloud/webhook/tournee-proposition';
-  var CONSO = 6.5, KM_SECTEUR = 8, CADENCE_MAX = 200, CADENCE_MIN = 150;
+  var CONSO = 7.5, CONSO_TOURNEE = 12, KM_SECTEUR = 15, CADENCE_MAX = 200, CADENCE_MIN = 150;
   // Dépôts BD Media : nom affiché + lieu donné à Google Maps ('' = adresse pas encore connue, dépôt non compté dans les km)
   var DEPOTS = [
     { id: 'peer', nom: 'Peer', lieu: 'Peer' }, { id: 'leuven', nom: 'Louvain (Leuven)', lieu: 'Leuven' },
@@ -773,7 +773,7 @@
     var doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' });
     var X = 20, W = 170, y = 22, BLEU = [56, 182, 255], GRIS = [100, 116, 139], LIGNE = [221, 221, 221], FOND = [234, 246, 255];
     var tot = C.reduce(function(a, s){ return a + s.boites; }, 0), paie = tot * prix;
-    var kmSect = C.length * KM_SECTEUR, km = tr.kmRoute + kmSect, litres = km * CONSO / 100, ess = litres * diesel, net = paie - ess;
+    var kmSect = C.length * KM_SECTEUR, lRoute = tr.kmRoute * CONSO / 100, lTournee = kmSect * CONSO_TOURNEE / 100, litres = lRoute + lTournee, ess = litres * diesel, net = paie - ess;
     var depot = tr.depotNom || '';
     function k1(n){ return n.toFixed(1).replace('.', ','); }
     function env(s){ return 'env. ' + s; }
@@ -811,7 +811,7 @@
     // Essence
     titre('Coût essence (estimation)');
     tableau([['Trajet ' + tr.depart + ' - dépôt - secteurs - retour (Google Maps)', env(tr.kmRoute + ' km')], ['Déplacements dans les secteurs', env(kmSect + ' km')],
-      ['Consommation (' + k1(CONSO) + ' L/100 km)', env(k1(litres) + ' L')], [carbu.nom + ' (' + (carbu.officiel ? 'prix max. ' : '') + diesel.toFixed(3).replace('.', ',') + ' €/L)', env(Math.round(ess) + ' €')]], true);
+      ['Consommation route (' + k1(CONSO) + ' L/100 km)', env(k1(lRoute) + ' L')], ['Consommation en tournée, stop & go (' + k1(CONSO_TOURNEE).replace(',0', '') + ' L/100 km)', env(k1(lTournee) + ' L')], [carbu.nom + ' (' + (carbu.officiel ? 'prix max. ' : '') + diesel.toFixed(3).replace('.', ',') + ' €/L)', env(Math.round(ess) + ' €')]], true);
     note('Estimation au départ du ' + tr.depart + ' ; le coût réel dépend du véhicule et de la station.');
     // Net
     titre('Net estimé');
