@@ -195,7 +195,7 @@
   function store(k, v){ try { if (v === undefined) return localStorage.getItem('adm_' + k); if (v === null) localStorage.removeItem('adm_' + k); else localStorage.setItem('adm_' + k, v); } catch (e) { return null; } }
   var tok = new URLSearchParams(location.search).get('t') || store('t') || '';
   if (new URLSearchParams(location.search).get('t')) { store('t', tok); history.replaceState(null, '', location.pathname); }
-  var data = null, filtre = store('f') || 'tous', st = store('st') || '', q = '', busy = false, w = 0;
+  var data = null, filtre = store('f') || 'tous', st = store('st') || '', fch = store('fch') || '', fco = store('fco') || '', q = '', busy = false, w = 0;
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
   function toast(t){ var e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(function(){ e.classList.remove('on'); }, 2600); }
   function call(body){
@@ -240,7 +240,7 @@
       '<button class="btn" id="refresh">↻ Actualiser</button>' + (APPLI ? '<button class="btn" id="quitter">Mode chauffeur</button>' : '') + '</div></header>' + menuHtml() + '<main>' +
       '<section class="view" id="v-tournees"><div class="vt"><h2>🚚 Tournées de la semaine</h2><div class="hint">Avancement en direct de chaque secteur. Touche un secteur pour ouvrir sa carte.</div></div>' +
       '<div class="tiles" id="tiles"></div>' +
-      '<div class="tools"><div class="seg" id="seg"></div><select id="st"></select><input id="q" type="search" placeholder="Chercher un secteur ou un chauffeur"></div>' +
+      '<div class="tools"><div class="seg" id="seg"></div><select id="st"></select><select id="fch"></select><select id="fco"></select><input id="q" type="search" placeholder="Chercher un secteur ou un chauffeur"></div>' +
       '<div class="list" id="list"></div></section>' +
       '<section class="view" id="v-magazines"><div class="vt"><h2>📰 Magazines à part du Seal</h2><div class="hint">Secteurs qui ont des magazines en plus sur le bon BD Media de la semaine, et la photo prise par le chauffeur au dépôt. Sans photo, le chauffeur ne peut pas démarrer le secteur.</div></div><div id="magList"></div></section>' +
       '<section class="view" id="v-plaintes"><div class="vt"><h2>⚠️ Adresses à plainte</h2><div class="hint">Envoie la capture d’un coach, quel que soit le format, avec une phrase si besoin (ex. « seulement le cadre orange »). Tu vérifies la liste lue, puis tu valides : les adresses arrivent dans l’appli des chauffeurs (📸 photo à prendre, ⚠️ triangle = rappel seulement, alerte à 50 m).</div></div>' +
@@ -286,6 +286,8 @@
     if ($('quitter')) $('quitter').onclick = function(){ try { localStorage.removeItem('mt_admin'); } catch (e) {} location.href = 'index.html'; };
     $('q').oninput = function(e){ q = e.target.value.toLowerCase(); renderList(); };
     $('st').onchange = function(e){ st = e.target.value; store('st', st); renderList(); };
+    $('fch').onchange = function(e){ fch = e.target.value; store('fch', fch); renderList(); };
+    $('fco').onchange = function(e){ fco = e.target.value; store('fco', fco); renderList(); };
   }
   function editable(){ return w >= 0; }
   function optionsChauffeurs(sel){
@@ -308,6 +310,10 @@
       '<div class="tile"><b>' + (moy == null ? '–' : moy + ' %') + '</b><span>avancement moyen</span></div>';
     var sts = {}; S.forEach(function(s){ if (s.sousTraitant) sts[s.sousTraitant] = 1; });
     $('st').innerHTML = '<option value="">Tous les sous-traitants</option>' + Object.keys(sts).sort().map(function(k){ return '<option' + (k === st ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('');
+    var chs = {}, cos = {}; S.forEach(function(s){ if (s.chauffeurId) chs[s.chauffeurId] = s.chauffeur; if (s.coach) cos[s.coach] = 1; });
+    var optCh = Object.keys(chs).map(function(id){ return [id, chs[id]]; }).sort(function(a, b){ return a[1].localeCompare(b[1]); });
+    $('fch').innerHTML = '<option value="">Tous les chauffeurs</option><option value="__sans"' + (fch === '__sans' ? ' selected' : '') + '>Sans chauffeur</option>' + optCh.map(function(c){ return '<option value="' + c[0] + '"' + (c[0] === fch ? ' selected' : '') + '>' + esc(c[1]) + '</option>'; }).join('');
+    $('fco').innerHTML = '<option value="">Tous les coachs</option>' + Object.keys(cos).sort().map(function(k){ return '<option' + (k === fco ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '<option value="__aucun"' + (fco === '__aucun' ? ' selected' : '') + '>Sans coach</option>';
     var F = [['tous', 'Tous'], ['actifs', 'En cours'], ['clos', 'Clôturés'], ['pas', 'Pas commencés'], ['sans', 'Sans chauffeur'], ['mod', 'Modifiés']];
     $('seg').innerHTML = F.map(function(f){ return '<button data-f="' + f[0] + '" class="' + (filtre === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#seg button'), function(b){ b.onclick = function(){ filtre = b.dataset.f; store('f', filtre); render(); }; });
@@ -360,6 +366,8 @@
     var ordre = { 'en cours': 0, 'rouvert': 1, 'pause': 2, 'pas commencé': 3, 'sans chauffeur': 4, 'clos': 5 };
     var L = data.secteurs.filter(function(s){
       if (st && s.sousTraitant !== st) return false;
+      if (fch && (fch === '__sans' ? !!s.chauffeurId : s.chauffeurId !== fch)) return false;
+      if (fco && (fco === '__aucun' ? !!s.coach : s.coach !== fco)) return false;
       if (filtre === 'actifs' && !(s.etat === 'en cours' || s.etat === 'pause' || s.etat === 'rouvert')) return false;
       if (filtre === 'clos' && s.etat !== 'clos') return false;
       if (filtre === 'pas' && s.etat !== 'pas commencé') return false;
@@ -376,7 +384,7 @@
         ? '<select class="' + (s.modifie ? 'mod' : '') + (s.chauffeurId ? '' : ' vide') + '" data-vide="' + (s.chauffeurId ? 0 : 1) + '" data-s="' + s.secteur + '" data-nom="' + esc(s.nom) + '" data-mod="' + (s.modifie ? 1 : 0) + '">' +
             (s.modifie ? '<option value="__defaut">↺ Habituel : ' + esc(s.habituel || 'personne') + '</option>' : '') + optionsChauffeurs(s.chauffeurId).replace('>— Personne —<', s.chauffeurId ? '>— Personne —<' : '>Affecter un chauffeur…<') + '</select>'
         : esc(s.chauffeur || 'Sans chauffeur');
-      return '<div class="row"><div class="n" data-i="' + i + '"><b>' + esc(s.nom) + (s.remplacement ? ' <span class="tag t-pause">Remplacement</span>' : '') + '</b><small>' + esc(s.sousTraitant || '') + (s.kml ? '' : (s.sousTraitant ? ' · ' : '') + 'pas de carte') + '</small>' + ligneTemps(s) + ligneMag(s) + '</div>' +
+      return '<div class="row"><div class="n" data-i="' + i + '"><b>' + esc(s.nom) + (s.remplacement ? ' <span class="tag t-pause">Remplacement</span>' : '') + '</b><small>' + esc(s.sousTraitant || '') + (s.coach ? (s.sousTraitant ? ' · ' : '') + 'coach ' + esc(s.coach) : '') + (s.kml ? '' : (s.sousTraitant || s.coach ? ' · ' : '') + 'pas de carte') + '</small>' + ligneTemps(s) + ligneMag(s) + '</div>' +
         '<div class="c">' + ch + '<small>' + (s.bonus ? '<span class="tag t-bonus" style="margin:4px 4px 0 0">Bonus</span>' : '') + (s.modifie ? '<span class="tag t-mod" style="margin:4px 4px 0 0">Changé cette semaine</span>' : '') + (s.maj ? ago(s.maj) : '') + '</small></div>' +
         '<div class="p"><span class="tag ' + e[1] + '">' + e[0] + '</span><div class="bar"><i style="width:' + (p || 0) + '%;background:' + couleur(p) + '"></i></div><b style="color:' + couleur(p) + '">' + (p == null ? '–' : p + ' %') + '</b></div>' +
         '<div class="act">' + (s.etat === 'clos' ? '<button class="btn blue" data-cle="' + esc(s.cle) + '" data-nom="' + esc(s.nom) + '" data-ch="' + esc(s.chauffeur) + '">Rouvrir</button>' : '') + '</div></div>';
