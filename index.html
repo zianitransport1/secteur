@@ -500,9 +500,10 @@
   // ---- Photo + envoi dans le groupe WhatsApp ----
   var SHARE = NATIVE ? plug2('Share') : null, FS = NATIVE ? plug2('Filesystem') : null, HAP = NATIVE ? plug2('Haptics') : null;
   function plug2(n){ try { var C = window.Capacitor; return C && C.isPluginAvailable && C.isPluginAvailable(n) && typeof C.registerPlugin === 'function' ? C.registerPlugin(n) : null; } catch (e) { return null; } }
-  function prendrePhoto(){
+  // galerie = true : choisir une image déjà dans le téléphone (capture d'écran) au lieu d'ouvrir l'appareil photo
+  function prendrePhoto(galerie){
     return new Promise(function(ok){
-      var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment');
+      var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (!galerie) i.setAttribute('capture', 'environment');
       i.style.display = 'none'; document.body.appendChild(i);
       i.onchange = function(){ var f = i.files && i.files[0]; i.remove(); if (f) ok(f); };
       i.click();
@@ -1289,34 +1290,50 @@
       [[TL('🔁 Reprendre', '🔁 Verder'), 'g', function(){ tuAller(tuE, tuN); }]]);
   }
   // Photo vérifiée par le serveur : type = 'debut' (heure de début Scan2Go), 'etiquette' (palette), 'magazines' (suppléments)
-  function tuPhoto(type, attendu, ok, ko){
+  function tuPhoto(type, attendu, ok, ko, galerie){
     var ss = tuSecteurs(), s = ss[tuN];
-    prendrePhoto().then(function(du){
+    prendrePhoto(galerie).then(function(du){
       tuPanneau(TL('⏳ Je vérifie ta photo…', '⏳ Ik controleer je foto…'), null, []);
-      return tuCall({ a: 'photo', type: type, attendu: attendu || {}, image: du, secteur: s ? s.nom : '' });
+      return tuCall({ a: 'photo', type: type, attendu: attendu || {}, source: galerie ? 'galerie' : 'camera', image: du, secteur: s ? s.nom : '' });
     }).then(function(r){ if (r && r.ok) ok(r); else ko(r || {}); })
     .catch(function(e){
       if (annule(e)) return tuRender();
       tuPanneau(TL('📶 La photo n\'a pas pu être envoyée (connexion). Réessaie.', '📶 De foto kon niet verstuurd worden (verbinding). Probeer opnieuw.'), null,
-        [[TL('📸 Réessayer', '📸 Opnieuw'), 'g', function(){ tuPhoto(type, attendu, ok, ko); }], [TL('❓ J\'ai un souci', '❓ Probleem'), 'k', tuSouci]]);
+        [[TL('📸 Réessayer', '📸 Opnieuw'), 'g', function(){ tuPhoto(type, attendu, ok, ko, galerie); }], [TL('❓ J\'ai un souci', '❓ Probleem'), 'k', tuSouci]]);
     });
   }
   function tuRefaire(type, attendu, ok, ko){ return [[TL('📸 Reprendre une photo', '📸 Nieuwe foto'), 'g', function(){ tuPhoto(type, attendu, ok, ko); }], [TL('❓ J\'ai un souci', '❓ Probleem'), 'k', tuSouci]]; }
-  // 1) heure de début sur Scan2Go
-  function tuPhotoDebut(){
+  // 1) heure de début sur Scan2Go : photo, ou capture d'écran quand Scan2Go est sur le même téléphone que l'appli
+  function tuBoutonsDebut(){
+    var ph = [TL('📸 Prendre la photo', '📸 Foto nemen'), 'g', function(){ tuPhotoDebut(false); }];
+    var ca = [TL('🖼️ Envoyer une capture d\'écran', '🖼️ Schermafbeelding sturen'), 'g', function(){ tuPhotoDebut(true); }];
+    if (tu && tu.telephone === 'android') { ph[1] = 'k'; return [ca, ph]; }
+    ca[1] = 'b'; return [ph, ca];
+  }
+  function tuPhotoDebut(galerie){
     var ss = tuSecteurs(), nx = tuSuite('debp', tuN, ss);
+    // une capture vient de la galerie : elle doit dater d'aujourd'hui (ou d'hier, tournée finie dans la nuit)
+    var vieille = function(d){
+      var m = String(d || '').match(/^(\d{1,2})\D(\d{1,2})\D(\d{4})$/); if (!m) return false;
+      var t = new Date(); t.setHours(0, 0, 0, 0);
+      return t - new Date(+m[3], +m[2] - 1, +m[1]) > 1.5 * 864e5;
+    };
     var ok = function(r){
+      if (galerie && vieille(r.date)) return ko({ raison: 'capture ancienne', date: r.date });
       var h = String(r.heure).split(':'), lis = h.length >= 2 ? (+h[0]) + ' h ' + h[1] : r.heure;
       tuPanneau(TL('✅ *C\'est bon, je vois bien l\'heure de début* : tu as commencé à *' + lis + '*.\n\nTu peux continuer !',
         '✅ *In orde, ik zie het startuur goed*: je bent begonnen om *' + lis.replace(' h ', ':') + '*.\n\nJe kan verder!'), null,
         [[TL('▶️ Continuer', '▶️ Verder'), 'g', function(){ tuAller(nx[0], nx[1]); }]]);
     };
-    var ko = function(){
-      tuPanneau(TL('❌ *Je ne vois pas l\'heure de début* sur ta photo.\n\n1️⃣ Ouvre *Scan2Go*.\n2️⃣ Vérifie que la mission est bien *démarrée* (code du secteur scanné ou tapé).\n3️⃣ Reprends une photo *bien nette* de l\'écran.\n\n⚠️ Sans heure de début, rien n\'est enregistré chez BD Media et le secteur ne sera pas payé.',
-        '❌ *Ik zie het startuur niet* op je foto.\n\n1️⃣ Open *Scan2Go*.\n2️⃣ Controleer of de missie wel *gestart* is (code van de sector gescand of getypt).\n3️⃣ Neem opnieuw een *scherpe* foto van het scherm.\n\n⚠️ Zonder startuur wordt er niets geregistreerd bij BD Media en wordt de sector niet betaald.'), null,
-        tuRefaire('debut', {}, ok, ko));
+    var ko = function(r){
+      if (r && r.raison === 'capture ancienne') return tuPanneau(TL('❌ *Cette capture n\'est pas d\'aujourd\'hui*' + (r.date ? ' (elle est du *' + r.date + '*)' : '') + '.\n\nOuvre *Scan2Go*, fais une *nouvelle* capture de l\'écran avec l\'heure de début, puis envoie-la.',
+        '❌ *Deze schermafbeelding is niet van vandaag*' + (r.date ? ' (ze is van *' + r.date + '*)' : '') + '.\n\nOpen *Scan2Go*, maak een *nieuwe* schermafbeelding met het startuur en stuur ze.'), null,
+        tuBoutonsDebut().concat([[TL('❓ J\'ai un souci', '❓ Probleem'), 'k', tuSouci]]));
+      tuPanneau(TL('❌ *Je ne vois pas l\'heure de début* sur ta photo.\n\n1️⃣ Ouvre *Scan2Go*.\n2️⃣ Vérifie que la mission est bien *démarrée* (code du secteur scanné ou tapé).\n3️⃣ Reprends une photo *bien nette* de l\'écran, ou envoie une capture d\'écran.\n\n⚠️ Sans heure de début, rien n\'est enregistré chez BD Media et le secteur ne sera pas payé.',
+        '❌ *Ik zie het startuur niet* op je foto.\n\n1️⃣ Open *Scan2Go*.\n2️⃣ Controleer of de missie wel *gestart* is (code van de sector gescand of getypt).\n3️⃣ Neem opnieuw een *scherpe* foto van het scherm, of stuur een schermafbeelding.\n\n⚠️ Zonder startuur wordt er niets geregistreerd bij BD Media en wordt de sector niet betaald.'), null,
+        tuBoutonsDebut().concat([[TL('❓ J\'ai un souci', '❓ Probleem'), 'k', tuSouci]]));
     };
-    tuPhoto('debut', {}, ok, ko);
+    tuPhoto('debut', {}, ok, ko, galerie);
   }
   // 2) étiquette de la palette : bon secteur, bonne semaine, nombre total de packs (Bundelnr x/y)
   function tuPacks(){ return ls('tuPacks_' + wk()) || {}; }
@@ -1454,9 +1471,9 @@
     if (e === 'deb') return tuPanneau(TL('⏱️ *Vérifie l\'heure de début*\n\nRegarde l\'écran de *Scan2Go* sur ' + tuAppareil() + '.\n\nTu dois voir *l\'heure de début* de ta mission, comme sur la photo (encadrée en bleu).\n\n👉 Si tu la vois, Scan2Go enregistre bien ta tournée.',
       '⏱️ *Controleer het startuur*\n\nKijk naar het scherm van *Scan2Go* op ' + tuAppareil() + '.\n\nJe moet het *startuur* van je missie zien, zoals op de foto (blauw omkaderd).\n\n👉 Zie je het, dan registreert Scan2Go je ronde goed.'), TU_DEB + (tu.langue === 'NL' ? 'nl' : 'fr') + '.jpg',
       [suivant(TL('👍 OK, je la vois', '👍 Oké, ik zie het')), S]);
-    if (e === 'debp') return tuPanneau(TL('📸 *Prends une photo de l\'écran de Scan2Go*\n\nC\'est *très important* : si ' + tuAppareil() + ' n\'est pas actif, *aucun scan n\'est enregistré chez BD Media*.\n\nChez eux, ton secteur sera à *0 %*, même s\'il est à 100 % sur Ziani Transport, et *le secteur ne sera pas payé*.\n\n👉 Prends en photo l\'écran où on voit l\'heure de début. Je vérifie tout de suite.',
-      '📸 *Neem een foto van het scherm van Scan2Go*\n\nDit is *heel belangrijk*: als ' + tuAppareil() + ' niet actief is, wordt *er niets gescand bij BD Media*.\n\nBij hen staat je sector dan op *0 %*, ook al staat hij op 100 % in Ziani Transport, en *wordt de sector niet betaald*.\n\n👉 Neem een foto van het scherm waarop het startuur staat. Ik controleer meteen.'), null,
-      [[TL('📸 Prendre la photo', '📸 Foto nemen'), 'g', tuPhotoDebut], S]);
+    if (e === 'debp') return tuPanneau(TL('📸 *Envoie l\'écran de Scan2Go*\n\nC\'est *très important* : si ' + tuAppareil() + ' n\'est pas actif, *aucun scan n\'est enregistré chez BD Media*.\n\nChez eux, ton secteur sera à *0 %*, même s\'il est à 100 % sur Ziani Transport, et *le secteur ne sera pas payé*.\n\n👉 ' + (tu.telephone === 'android' ? 'Scan2Go est sur ce téléphone : ouvre *Scan2Go*, fais une *capture d\'écran* (bouton marche/arrêt + volume bas) où on voit l\'heure de début, puis reviens ici et envoie-la.' : 'Prends en photo l\'écran où on voit l\'heure de début (ou envoie une capture d\'écran).') + ' Je vérifie tout de suite.',
+      '📸 *Stuur het scherm van Scan2Go*\n\nDit is *heel belangrijk*: als ' + tuAppareil() + ' niet actief is, wordt *er niets gescand bij BD Media*.\n\nBij hen staat je sector dan op *0 %*, ook al staat hij op 100 % in Ziani Transport, en *wordt de sector niet betaald*.\n\n👉 ' + (tu.telephone === 'android' ? 'Scan2Go staat op deze telefoon: open *Scan2Go*, maak een *schermafbeelding* (aan/uit-knop + volume omlaag) met het startuur, kom terug en stuur ze.' : 'Neem een foto van het scherm waarop het startuur staat (of stuur een schermafbeelding).') + ' Ik controleer meteen.'), null,
+      tuBoutonsDebut().concat([S]));
     if (e === 'liv') return tuPanneau(TL('📬 *Comment livrer*\n\n✅ Livre ce qui est prévu pour ce secteur : la palette *et* les suppléments s\'il y en a.\n\n🚫 Ne mets *rien* dans les boîtes où il est écrit *« No pub »* (ou « Geen reclame »).\n\n🚫 Une pub est soit *livrée*, soit *déposée au surplus*. Jetée (même dans une poubelle), cachée ou oubliée = *amende de 250 €*.\n\n🗺️ Sur la carte, les rues à livrer sont en couleur. Elles deviennent *vertes* quand tu y es passé.',
       '📬 *Hoe leveren*\n\n✅ Lever wat voor deze sector voorzien is: het palet *en* de extra\'s als er zijn.\n\n🚫 Steek *niets* in de bussen met *« Geen reclame »* (of « No pub »).\n\n🚫 Een folder wordt *geleverd* of *bij het overschot afgegeven*. Weggegooid (zelfs in een vuilbak), verstopt of vergeten = *boete van 250 €*.\n\n🗺️ Op de kaart staan de straten om te leveren in kleur. Ze worden *groen* als je er geweest bent.'), null,
       [suivant(TL('👍 Compris', '👍 Begrepen')), S]);
