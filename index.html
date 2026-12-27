@@ -288,7 +288,9 @@
 (function(){
   'use strict';
   var API = 'https://ziani1.app.n8n.cloud/webhook/tournee-api';
-  var SEND_EVERY = 5 * 60 * 1000;   // envoi des positions au serveur toutes les 5 min (économise les exécutions n8n)
+  // Envois au serveur À L'ÉVÉNEMENT, jamais toutes les x minutes (chaque appel = 1 exécution n8n payante) :
+  // démarrage, pause, reprise, clôture et chaque tranche de PALIER % faite, avec avancement + temps + positions GPS en un seul envoi.
+  var PALIER = 5, LOT = 400;        // LOT : positions gardées au maximum sans envoi (≈ 4 km sans avancer d'un palier)
   var R = 25, STEP = 8, DONE = 0.8; // rue faite si le chauffeur est passé à moins de 25 m sur 80 % de sa longueur
   // Dans l'app iPhone (Capacitor), le lien personnel est saisi une fois puis mémorisé sur le téléphone
   var NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -364,13 +366,14 @@
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
   var extra = null;
   function getExtra(){ if (!extra) extra = ls('extra') || { plaintes: [], depots: {} }; return extra; }
+  function setExtra(d){ extra = { plaintes: d.plaintes || [], depots: d.depots || {}, coachs: d.coachs || {}, magazines: d.magazines || {} }; ls('extra', extra); }
   function loadExtra(){
     if (!data || !data.secteurs.length) return;
     var noms = [], nums = [];
     var ids = [];
     data.secteurs.forEach(function(s){ noms.push(s.nom); if (s.bon) noms.push(s.bon); if (s.num) nums.push(s.num); ids.push(s.id); });
     plus({ a:'plaintes', noms: noms, nums: nums, ids: ids }).then(function(d){
-      extra = { plaintes: d.plaintes || [], depots: d.depots || {}, coachs: d.coachs || {}, magazines: d.magazines || {} }; ls('extra', extra);
+      setExtra(d);
       if (tu && tu.actif) tuRender();
       if ($('home').classList.contains('on')) renderHome();
       if ($('qr').classList.contains('on') && cur) fillQrExtra(cur);
@@ -639,7 +642,7 @@
   $('aSouci').onclick = function(){ ouvrirSouci(); };
 
   // ---- Temps du secteur (admin) : début, fin, pauses = arrêt de plus de 10 min sans bouger de 30 m ----
-  var PAUSE_MS = 10 * 60000, BOUGE_M = 30, TT = null, TTid = null, lastTemps = 0;
+  var PAUSE_MS = 10 * 60000, BOUGE_M = 30, TT = null, TTid = null;
   function tKey(id){ return 'tps_' + wk() + '_' + id; }
   function tObj(){ if (!cur) return null; if (TTid !== cur.id) { TTid = cur.id; TT = ls(tKey(cur.id)); } return TT; }
   function tStart(){
@@ -655,11 +658,10 @@
     }
   }
   function tFin(){ var T = tObj(); if (!T) return; var now = Date.now(); if (T.at && now - T.at > PAUSE_MS) T.p += now - T.at; T.at = now; T.f = now; ls(tKey(cur.id), T); }
-  function sendTemps(force){
-    var T = tObj(); if (!T || !cur) return;
-    if (!force && Date.now() - lastTemps < 120000) return; lastTemps = Date.now();
+  function tempsEnvoi(){   // joint à l'avancement (voir sendProg)
+    var T = tObj(); if (!T || !cur) return null;
     var fin = T.f || 0, bout = (fin || Date.now()) - T.d - T.p;
-    plus({ a:'temps', s: cur.id, nom: cur.nom, debut: T.d, fin: fin, pauseMin: Math.round(T.p / 60000), actifMin: Math.max(0, Math.round(bout / 60000)) }).catch(function(){});
+    return { debut: T.d, fin: fin, pauseMin: Math.round(T.p / 60000), actifMin: Math.max(0, Math.round(bout / 60000)) };
   }
 
   // ================= 1. Liste des secteurs =================
@@ -688,7 +690,15 @@
       b.querySelector('.pc').textContent = p != null ? p + ' %' : '›';
       b.onclick = function(){
         var c = clos(s.id);
-        if (c != null) { msg('✅ <b>' + s.nom.replace(/</g, '') + '</b> est clôturé' + (c >= 0 ? ' à ' + c + ' %' : '') + '.<br><br>Pour le rouvrir, demande à ton responsable.', 'OK', hideMsg); return; }
+        if (c != null) {
+          // peut-être rouvert entre-temps par l'admin : on vérifie avant de répondre
+          msg('<div class="spin"></div>Vérification…');
+          refreshEtats().then(function(){
+            c = clos(s.id); if (c == null) { hideMsg(); openQr(s); return; }
+            msg('✅ <b>' + s.nom.replace(/</g, '') + '</b> est clôturé' + (c >= 0 ? ' à ' + c + ' %' : '') + '.<br><br>Pour le rouvrir, demande à ton responsable.', 'OK', hideMsg);
+          });
+          return;
+        }
         openQr(s);
       };
       box.appendChild(b);
@@ -696,7 +706,18 @@
   }
   function loadHome(){
     msg('<div class="spin"></div>Chargement de tes secteurs…');
-    api({ a:'init' }).then(function(d){ data = d; menageSemaines(); ls('init', d); hideMsg(); renderHome(); show('home'); flushPend(); refreshEtats(); autoResume(); loadExtra(); tuVerifier(); })
+    // Un seul appel : secteurs + états + dépôts, plaintes, coachs, magazines + tutoriel
+    api({ a:'init', tout: 1 }).then(function(d){
+      var e = d.etats, x = d.extra, t = d.tuto; delete d.etats; delete d.extra; delete d.tuto;
+      data = d; menageSemaines(); ls('init', d);
+      if (e) setEtats({ etats: e });
+      if (x) setExtra(x);
+      hideMsg(); renderHome(); show('home'); lastRefresh = Date.now(); flushPend(); autoResume();
+      if (watchId === null && !pausePendante) flush(true);   // positions restées sur le téléphone (réseau coupé la dernière fois)
+      // serveur pas encore à jour : anciens appels séparés
+      if (!e) refreshEtats(); if (!x) loadExtra();
+      if (t) tuEtat(t); else if (t === undefined) tuVerifier();
+    })
       .catch(function(e){
         if (e.message === 'lien') {
           if (NATIVE) return msg('Ce lien n’est pas valide.<br>Demande ton lien à ton responsable.', 'Saisir un autre lien', askKey);
@@ -940,7 +961,8 @@
       ul.appendChild(li);
     });
     if (cur) { ls('pct_' + wk() + '_' + cur.id, pct); }
-    if (cur && watchId !== null && pct !== lastProgPct && Date.now() - lastProg > 90000) sendProg('en cours');
+    // nouvelle tranche de PALIER % (ou dernier envoi raté faute de réseau : nouvel essai au plus toutes les 2 min)
+    if (cur && watchId !== null && (Math.floor(pct / PALIER) > Math.floor(lastProgPct / PALIER) || (progRate && Date.now() - lastProg > 120000))) sendProg('en cours');
   }
   function openMap(s){
     initMap(); show('mapScreen'); ls('cur', s.id);
@@ -987,7 +1009,7 @@
   grab.addEventListener('click', function(){ setOpen(sheet.classList.contains('closed')); });
 
   // ---- GPS intégré ----
-  var watchId = null, wakeLock = null, queue = ls('q') || [], lastSent = null, sending = false, gotFix = false, lastFlush = Date.now(), lastDraw = 0;
+  var watchId = null, wakeLock = null, queue = ls('q') || [], lastSent = null, sending = false, gotFix = false, lastFlush = 0, lastDraw = 0, lastRefresh = 0;
   function setLive(t, w){ var el = $('live'); el.textContent = t || ''; el.className = 'live' + (t ? ' on' : '') + (w ? ' warn' : ''); }
   function dist(a, b){ return Math.hypot((a[1]-b[1]) * KX, (a[0]-b[0]) * KY); }
   // GPS natif de l'app : continue écran verrouillé ou app en arrière-plan
@@ -1056,7 +1078,9 @@
   document.addEventListener('visibilitychange', function(){
     if (document.visibilityState === 'visible' && watchId === null && data) autoResume();
     if (document.visibilityState === 'visible' && watchId !== null) { keepAwake(); onResume(); watchdog(); }
-    if (document.visibilityState === 'hidden') { trDirty = true; saveLocal(); flush(true); }
+    if (document.visibilityState === 'hidden') { trDirty = true; saveLocal(); }   // positions gardées sur le téléphone, envoyées au prochain palier
+    // retour dans l'appli sur la liste des secteurs : on relit l'état (ex. secteur rouvert par l'admin)
+    if (document.visibilityState === 'visible' && data && $('home').classList.contains('on') && Date.now() - lastRefresh > 5000) { lastRefresh = Date.now(); refreshEtats(); }
   });
   addEventListener('pagehide', function(){ trDirty = true; saveLocal(); });
   // Android : si le GPS natif ne renvoie plus rien depuis 3 min alors que la tournée tourne, on relance le suivi
@@ -1074,12 +1098,13 @@
     if (old && !document.hidden) setLive('Signal GPS perdu… dernière position affichée', true);
     else if (!old && watchId !== null && NATIVE && gotFix && /Signal GPS perdu/.test($('live').textContent)) setLive(LIVE_NATIVE);
   }, 5000);
+  // Positions seules : seulement si LOT est atteint, au retour du réseau, ou si elles n'ont pas pu partir avec l'avancement
   function flush(force){
     if (sending || !queue.length) return;
-    if (!force && Date.now() - lastFlush < SEND_EVERY && queue.length < 60) return;
-    sending = true; var batch = queue.slice(0, 200);
+    if (!force && (queue.length < LOT || Date.now() - lastFlush < 60000)) return;
+    lastFlush = Date.now(); sending = true; var batch = queue.slice(0, 500);
     api({ a:'pos', positions: batch })
-      .then(function(){ queue = queue.slice(batch.length); trDirty = true; lastFlush = Date.now(); })
+      .then(function(){ queue = queue.slice(batch.length); trDirty = true; saveLocal(); })
       .catch(function(){ if (watchId !== null) setLive('Pas de réseau · positions gardées, envoi dès que possible', true); })
       .then(function(){ sending = false; });
   }
@@ -1109,14 +1134,29 @@
     else if (wakeLock || !('wakeLock' in navigator)) setLive(wakeLock ? '● En tournée · écran maintenu allumé' : 'En tournée · garde l’écran allumé', !wakeLock);
     flush(false);
   }
-  var lastProg = 0, lastProgPct = -1;
+  var lastProg = 0, lastProgPct = -1, progRate = false;
   function sendProg(etat, sur){
     if (!cur) return Promise.resolve();
     var pct = streets.length ? compute() : 0; lastProg = Date.now(); lastProgPct = pct;
-    sendTemps(etat !== 'en cours');
+    progRate = false;
     var body = { a:'prog', s: cur.id, nom: cur.nom, pct: pct, etat: etat };
     if (streets.length && sectorLoaded === cur.id) body.rues = encodeRues();
-    return sendSuivi(body, sur);
+    var t = tempsEnvoi(); if (t) body.temps = t;
+    // positions GPS dans le même envoi (l'iPhone envoie les siennes lui-même, par lots)
+    var lot = !sending && queue.length ? queue.slice(0, 500) : null, envoi = body;
+    if (lot) { sending = true; envoi = {}; for (var x in body) envoi[x] = body[x]; envoi.positions = lot; }
+    var gardees = 0;
+    return suivi(envoi).then(function(d){
+      setEtats(d);
+      if (lot) { sending = false; if (d.positions === lot.length) { queue = queue.slice(lot.length); trDirty = true; saveLocal(); lastFlush = Date.now(); } else gardees = 1; }
+      if (t && d.temps === undefined) plus({ a:'temps', s: body.s, nom: body.nom, debut: t.debut, fin: t.fin, pauseMin: t.pauseMin, actifMin: t.actifMin }).catch(function(){});
+      if (gardees) flush(true);   // premier départ d'un nouveau chauffeur : ce service crée son appareil GPS
+      return d;
+    }).catch(function(){
+      if (lot) sending = false; progRate = etat === 'en cours';
+      if (sur) { var q = ls('pend') || []; q.push(body); ls('pend', q.slice(-20)); }   // sans les positions : elles restent dans la file
+      else if (watchId !== null) setLive('Pas de réseau · avancement gardé, envoi dès que possible', true);
+    });
   }
   // Rues faites, exactement comme sur la carte du chauffeur, pour que l'admin voie la même chose.
   // Par tronçon : longueurs alternées « pas fait / fait » des points de contrôle (tous les 8 m), ex. « 0.12.5.30 ».
@@ -1150,13 +1190,13 @@
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
     keepAwake(); ls('on', wk()); paused = false; lsDel('pause'); setCtrl('run');
   }
-  function stop(silent){
+  function stop(silent, avecProg){   // avecProg : un envoi d'avancement suit tout de suite, il emporte les positions
     if (ZT) { if (watchId !== null) { ZT.stop().catch(function(){}); } ztSubs.forEach(function(h){ h.remove(); }); ztSubs = []; }
     else if (BG) { if (bgId !== null) BG.removeWatcher({ id: bgId }); bgId = null; }
     else if (watchId !== null) navigator.geolocation.clearWatch(watchId);
     watchId = null;
     if (wakeLock) { wakeLock.release().catch(function(){}); wakeLock = null; }
-    lsDel('on'); flush(true);
+    lsDel('on'); if (!avecProg) flush(true);
     setCtrl('idle');
     if (!silent) { setLive('Tournée en pause · positions envoyées'); if (streets.length) drawAll(); }
   }
@@ -1171,7 +1211,7 @@
   }
   $('pause').onclick = function(){
     if (paused) { start(); return; }
-    stop(true); paused = true; ls('pause', 1); setCtrl('paused'); sendProg('pause');
+    stop(true, true); paused = true; ls('pause', 1); setCtrl('paused'); sendProg('pause');
     setLive('⏸ Secteur en pause · appuie sur Reprendre pour continuer', true);
     if (streets.length) drawAll();
   };
@@ -1206,7 +1246,7 @@
     $('cloture').classList.remove('on');
     if (manquePhoto.length) { photoPlainte(manquePhoto[0]); return; }
     var pct = streets.length ? compute() : null;
-    stop(true); paused = false; lsDel('pause'); lsDel('on'); setCtrl('idle');
+    stop(true, true); paused = false; lsDel('pause'); lsDel('on'); setCtrl('idle');
     tFin();
     if (cur) { ls('clos_' + wk() + '_' + cur.id, pct == null ? -1 : pct); etatsSrv[cur.id] = { s: cur.id, etat: 'clos', pct: pct == null ? -1 : pct }; ls('etats', etatsSrv); }
     sendProg('clos', true);
@@ -1223,9 +1263,9 @@
   };
   var BOT_WA = '212603989457';   // numéro du bot WhatsApp des prestations
   $('me').onclick = function(){ follow = true; if (lastPos) map.setView(lastPos, navOn ? 18 : 17); };
-  setInterval(function(){ flush(false); }, 30000);
-  window.addEventListener('online', function(){ flush(true); flushPend(); });
-  setInterval(function(){ flushPend(); if ($('home').classList.contains('on')) refreshEtats(); }, 60000);
+  window.addEventListener('online', function(){ flushPend(); if (progRate && cur && watchId !== null) sendProg('en cours'); else flush(true); });
+  // Seulement s'il reste quelque chose à envoyer (clôture faite sans réseau) : sinon, aucun appel au serveur
+  setInterval(function(){ if (navigator.onLine === false) return; flushPend(); if (watchId === null && queue.length) flush(true); }, 60000);
   setCtrl('idle');
 
   // ================= Tutoriel nouveau chauffeur (activé par l'admin) =================
@@ -1499,7 +1539,9 @@
   }
   // au chargement : le tutoriel est-il activé par l'admin pour ce chauffeur ?
   function tuVerifier(){
-    tuCall({ a: 'etat' }).then(function(r){
+    tuCall({ a: 'etat' }).then(tuEtat).catch(function(){});
+  }
+  function tuEtat(r){
       if (!r || !r.actif) { tu = null; ls('tuto', null); $('tuto').classList.remove('on'); $('tuPill').classList.remove('on'); return; }
       tu = r;
       var m = String(r.etape || '').match(/^([a-z]+)_(\d+)$/), loc = ls('tuto');
@@ -1508,7 +1550,6 @@
       else if (r.etape === 'sem' && loc && loc.e) { tuE = loc.e; tuN = loc.n || 0; }
       else { tuE = 'sem'; tuN = 0; ls('tuto', null); ls('tuPacks_' + wk(), null); tuEnvoyer(); }
       tuRender();
-    }).catch(function(){});
   }
   $('tuMin').onclick = tuReduire;
   $('tuPill').onclick = tuOuvrir;
@@ -1537,7 +1578,7 @@
   if (!key && modeAdmin) location.href = 'admin.html';
   else if (!key && NATIVE) askKey();
   else if (!key) msg('Lien incomplet.<br>Demande ton lien à ton responsable.');
-  else { flush(true); loadHome(); }
+  else loadHome();
 })();
 </script>
 </body>

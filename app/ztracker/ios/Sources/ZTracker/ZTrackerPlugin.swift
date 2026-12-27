@@ -26,7 +26,9 @@ public class ZTrackerPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDeleg
     private var lastKept: CLLocation?
     private var lastSend = Date()
     private let q = DispatchQueue(label: "ztracker")
-    private let sendEvery: TimeInterval = 180
+    // Envoi par lots (≈ 1,5 km), jamais toutes les x minutes : chaque envoi est une exécution n8n payante
+    private let sendCount = 150
+    private let retryAfter: TimeInterval = 60   // après un échec réseau, pas de nouvel essai à chaque point
 
     private var pendFile: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("zt_pending.json")
@@ -119,8 +121,9 @@ public class ZTrackerPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDeleg
     private func send(force: Bool) {
         q.async {
             if self.sending || self.pending.isEmpty || self.url.isEmpty || self.key.isEmpty { return }
-            if !force && Date().timeIntervalSince(self.lastSend) < self.sendEvery && self.pending.count < 60 { return }
-            let batch = Array(self.pending.prefix(200))
+            if !force && (self.pending.count < self.sendCount || Date().timeIntervalSince(self.lastSend) < self.retryAfter) { return }
+            self.lastSend = Date()
+            let batch = Array(self.pending.prefix(500))
             guard let u = URL(string: self.url),
                   let body = try? JSONSerialization.data(withJSONObject: ["a": "pos", "k": self.key, "positions": batch]) else { return }
             self.sending = true
@@ -133,7 +136,6 @@ public class ZTrackerPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDeleg
                     self.sending = false
                     if err == nil, let h = resp as? HTTPURLResponse, (200..<300).contains(h.statusCode) {
                         self.pending.removeFirst(min(batch.count, self.pending.count)); self.savePending()
-                        self.lastSend = Date()
                         if !self.pending.isEmpty { self.send(force: true) }
                     }
                 }
