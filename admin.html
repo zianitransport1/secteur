@@ -263,7 +263,7 @@
     $app.innerHTML = '<header><div class="in"><img class="brand" src="logo-blanc.png" alt="Ziani Transport"><h1>Suivi des tournées <small id="sub"></small></h1>' +
       '<select class="wk" id="wk"></select><span class="live" id="live"><i></i><span id="liveT">En direct</span></span>' +
       '<button class="btn" id="refresh">↻ Actualiser</button>' + (APPLI ? '<button class="btn" id="quitter">Mode chauffeur</button>' : '') + '</div></header>' + menuHtml() + '<main>' +
-      '<section class="view" id="v-tournees"><div class="vt"><h2>🚚 Tournées de la semaine</h2><div class="hint">Avancement en direct de chaque secteur. Touche un secteur pour ouvrir sa carte.</div></div>' +
+      '<section class="view" id="v-tournees"><div class="vt"><h2>🚚 Tournées de la semaine</h2><div class="hint">Avancement de chaque secteur. Appuie sur « Actualiser » pour voir les derniers chiffres. Touche un secteur pour ouvrir sa carte.</div></div>' +
       '<div class="tiles" id="tiles"></div>' +
       '<div class="tools"><div class="seg" id="seg"></div><select id="st"></select><select id="fch"></select><select id="fco"></select><input id="q" type="search" placeholder="Chercher un secteur ou un chauffeur"></div>' +
       '<div class="list" id="list"></div></section>' +
@@ -430,9 +430,11 @@
   }
   function chargerTemps(){
     var ww = w;
-    plusCall({ a:'temps_admin', w: ww }).then(function(d){ if (ww !== w) return; temps = {}; tempsW = ww;
-      (d.temps || []).forEach(function(t){ temps[t.secteur + '|' + t.chauffeurId] = t; }); if (data && $('list')) renderList(); }).catch(function(){});
+    // serveur à jour : les temps arrivent avec le tableau (1 seul appel)
+    if (data && data.temps) { lireTemps(data.temps, ww); return; }
+    plusCall({ a:'temps_admin', w: ww }).then(function(d){ if (ww === w) lireTemps(d.temps, ww); }).catch(function(){});
   }
+  function lireTemps(L, ww){ temps = {}; tempsW = ww; (L || []).forEach(function(t){ temps[t.secteur + '|' + t.chauffeurId] = t; }); if (data && $('list')) renderList(); }
   var JOURS = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
   function hm(iso){ var d = new Date(iso); return JOURS[d.getDay()] + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function duree(min){ var h = Math.floor(min / 60), m = min % 60; return h ? h + ' h' + (m ? ' ' + ('0' + m).slice(-2) : '') : m + ' min'; }
@@ -946,7 +948,7 @@
 
   // ================= Carte d'un secteur (comme le chauffeur la voit) =================
   var R = 25, STEP = 8, DONE = 0.8, KY = 110574, KX = 70300;
-  var cmap = null, gSec, gTodo, gDone, gMe, fonds = null, fond = 'plan', carteS = null, carteTimer = null, carteFirst = true;
+  var cmap = null, gSec, gTodo, gDone, gMe, fonds = null, fond = 'plan', carteS = null, carteFirst = true;
   function chargerLeaflet(){
     if (window.L && L.gridLayer && L.gridLayer.googleMutant) return Promise.resolve();
     function js(src){ return new Promise(function(ok, ko){ var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
@@ -1031,12 +1033,11 @@
       }
       setTimeout(function(){ cmap.invalidateSize(); }, 50);
       chargerCarte();
-      clearInterval(carteTimer); if (w === 0) carteTimer = setInterval(chargerCarte, 60000);
     }).catch(function(){ cmsg('Impossible de charger la carte.'); });
   }
   function cmsg(t){ var m = $('cmsg'); m.textContent = t || ''; m.classList.toggle('on', !!t); }
   function chargerCarte(){
-    var s = carteS; if (!s) return;
+    var s = carteS; if (!s) return; dernier = Date.now();
     call({ a:'carte', s: s.secteur, traccarId: s.traccarId || 0, chauffeurId: s.chauffeurId || '', cle: s.cle || '', w: w }).then(function(d){
       if (carteS !== s) return;
       gSec.clearLayers(); gTodo.clearLayers(); gDone.clearLayers(); gMe.clearLayers();
@@ -1065,11 +1066,12 @@
       if (carteFirst) { carteFirst = false; var b = k.poly ? L.polygon(k.poly).getBounds() : L.polyline(k.streets.map(function(x){ return x.ll; })).getBounds(); cmap.fitBounds(b, { padding: [30, 30] }); }
     }).catch(function(){ cmsg('Pas de connexion au serveur.'); });
   }
-  function fermerCarte(){ $('carte').classList.remove('on'); carteS = null; clearInterval(carteTimer); }
+  function fermerCarte(){ $('carte').classList.remove('on'); carteS = null; }
   document.body.insertAdjacentHTML('beforeend', '<div id="carte"><div id="cmap"></div>' +
-    '<div class="ctop"><div class="r"><button class="x" id="cclose" title="Fermer">✕</button><div class="t"><b id="ctitre"></b><small id="csub"></small></div><div class="pc" id="cpct"></div></div>' +
+    '<div class="ctop"><div class="r"><button class="x" id="cclose" title="Fermer">✕</button><div class="t"><b id="ctitre"></b><small id="csub"></small></div><div class="pc" id="cpct"></div><button class="x" id="cmaj" title="Actualiser">↻</button></div>' +
     '<div class="lg"><span><i style="background:#ff2ec4"></i>À faire</span><span><i style="background:#16a34a"></i>Fait</span><span><i style="background:#2563eb;height:8px;width:8px;border-radius:50%"></i><span id="cpos"></span></span></div></div>' +
     '<button class="cbtn" id="cfond" title="Plan / Satellite">🗺️</button><div class="cmsg" id="cmsg"></div></div>');
+  $('cmaj').onclick = function(){ cmsg('Actualisation…'); chargerCarte(); };
   $('cclose').onclick = fermerCarte;
   $('cfond').onclick = function(){ if (cmap) setFond(fond === 'sat' ? 'plan' : 'sat'); };
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') fermerCarte(); });
@@ -1502,20 +1504,25 @@
     if (rc.L) renderRecrut();
   }
 
+  var dernier = 0;
   function load(first){
     if (!tok) return login();
-    if (busy) return; busy = true;
+    if (busy) return; busy = true; dernier = Date.now();
     if (first || !data) { if (!$('list')) $app.innerHTML = '<div class="login" style="text-align:center"><img class="brand" src="logo.png" alt=""><br>Chargement…</div>'; else $('list').innerHTML = '<div class="empty">Chargement de la semaine…</div>'; }
-    call({ a:'admin', w: w }).then(function(d){ data = d; render(); chargerTemps(); renderPlaintes(); var l = $('live'); l.className = 'live'; $('liveT').textContent = w === 0 ? 'En direct · actualisé toutes les 30 s' : 'Historique'; })
+    call({ a:'admin', w: w }).then(function(d){ data = d; render(); chargerTemps(); renderPlaintes(); var l = $('live'); l.className = 'live'; $('liveT').textContent = w === 0 ? 'À jour à ' + new Date().toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }) : 'Historique'; })
       .catch(function(e){
         if (e.message === 'code') { store('t', null); tok = ''; return login(true); }
         if (!data && !$('list')) { $app.innerHTML = '<div class="login" style="text-align:center">Pas de connexion au serveur.<br><br><button class="btn blue" id="re">Réessayer</button></div>'; $('re').onclick = function(){ load(true); }; }
-        else { var l = $('live'); if (l) { l.className = 'live err'; $('liveT').textContent = 'Connexion perdue · nouvel essai…'; } }
+        else { var l = $('live'); if (l) { l.className = 'live err'; $('liveT').textContent = 'Connexion perdue · appuie sur Actualiser'; } }
       }).then(function(){ busy = false; });
   }
   load(true);
-  setInterval(function(){ if (data && w === 0 && !document.hidden && !carteS) load(); }, 30000);
-  document.addEventListener('visibilitychange', function(){ if (!document.hidden && data && w === 0) load(); });
+  // Jamais de rechargement automatique toutes les x secondes (chaque appel = 1 exécution n8n payante) :
+  // à l'ouverture, au retour sur la page (après au moins 1 min) et avec le bouton « Actualiser ».
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden || !data || w !== 0 || Date.now() - dernier < 60000) return;
+    if (carteS) chargerCarte(); else load();
+  });
 })();
 </script>
 </body>
