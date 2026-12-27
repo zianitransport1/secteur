@@ -62,6 +62,7 @@ table « Plaintes adresses ». Positions GPS : Google Maps uniquement.
 
 Même tableau que la base Notion « Recrutement » (cartes par étape + liste), pour que Sara et Yousra travaillent dans l'admin sans Notion.
 Les fiches restent dans Notion : un changement dans l'admin se voit dans Notion et inversement. Source déduite du début de « Commentaires »
-(« Candidature Facebook… », « Candidature Indeed… », sinon formulaire). Chargé à l'ouverture de l'onglet et avec ↻, jamais en boucle.
+(« Candidature Facebook… », « Candidature Indeed… », sinon formulaire) et affichée en couleur en haut de chaque carte.
+Indeed : candidatures envoyées à « Recrutement — Candidatures Indeed → Notion » (webhook `candidatures-indeed-recrutement`), une personne = une fiche (référence Indeed + téléphone). Chargé à l'ouverture de l'onglet et avec ↻, jamais en boucle.
 Serveur : workflow n8n « Recrutement — tableau (admin) » (webhook `recrutement-admin`, actions `liste`, `ajouter`, `maj`).
 « Déclaré + contrats signés » crée la fiche chauffeur (automatisation Notion ; relancée par le workflow après 30 s si rien n'a été créé).
