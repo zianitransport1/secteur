@@ -179,6 +179,29 @@
   .paNote{display:flex;gap:6px;margin:5px 0;flex-wrap:wrap}.paNote select,.paNote input{border:1px solid var(--line);border-radius:9px;padding:7px 8px}.paNote input[data-k=l]{flex:1;min-width:160px}.paNote input[data-k=m]{width:100px}
   .paTot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding:12px;background:#eaf6ff;border-radius:12px}.paTot b{font-size:17px}
   .paActs{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+  main.large{max-width:1700px}
+  .rcB{display:flex;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:14px}
+  .rcC{flex:1 0 250px;max-width:360px;min-width:0;background:#e9eef5;border-radius:14px;padding:10px;border:2px solid transparent}
+  .rcC.vise{border-color:var(--brand);background:#e0f2fe}
+  .rcC h3{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px}.rcC h3 em{font-style:normal;color:var(--mut);font-weight:600}
+  .rcC h3 .tag{font-size:13px}
+  .rcK{background:#fff;border-radius:12px;padding:10px 12px;margin-top:8px;box-shadow:0 1px 3px rgba(15,23,42,.08);cursor:pointer;font-size:13.5px;overflow-wrap:anywhere}
+  .rcK.prise{opacity:.4}.rcK.envoi{opacity:.6;pointer-events:none}
+  .rcK b{display:block;font-size:15px;margin-bottom:4px}
+  .rcK .et{font-weight:700;font-size:12.5px;margin-bottom:5px}
+  .rcK .li{color:var(--mut);margin-top:3px}.rcK a,.rcL a{color:var(--blue);font-weight:700;text-decoration:none}
+  .rcG{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .rcK select{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:9px;padding:7px 8px;background:#fff;font-size:13.5px}
+  .rcPlus{width:100%;margin-top:8px;background:#fff}
+  .t-fr{background:#dbeafe;color:#1e40af}.t-nl{background:#ffedd5;color:#9a3412}.t-oui{background:#dcfce7;color:#166534}.t-non{background:#fee2e2;color:#b91c1c}
+  .t-ind{background:#e0e7ff;color:#3730a3}.t-fb{background:#dbeafe;color:#1d4ed8}.t-form{background:#f1f5f9;color:#475569}.t-sara{background:#fef9c3;color:#854d0e}.t-yousra{background:#efe3d9;color:#6b3f1d}
+  .rcL{overflow-x:auto;background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+  .rcL table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:900px}.rcL th{text-align:left;color:var(--mut);padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  .rcL td{padding:9px 10px;border-bottom:1px solid var(--soft);vertical-align:top}.rcL tbody tr{cursor:pointer}.rcL tbody tr:hover{background:var(--soft)}
+  .rcF{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.rcF label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--mut);min-width:0}
+  .rcF .full{grid-column:1/-1}.rcF input,.rcF select,.rcF textarea{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:15px;font-weight:500;color:var(--ink);background:#fff;width:100%;min-width:0}
+  .rcF textarea{min-height:80px;resize:vertical}.rcF .ck{flex-direction:row;align-items:center;color:var(--ink);font-size:14px}.rcF .ck input{width:20px;height:20px;flex:none}
+  @media (max-width:760px){.rcC{flex-basis:84vw;max-width:84vw}.rcB{scroll-snap-type:x proximity}.rcC{scroll-snap-align:start}.rcF{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -270,19 +293,20 @@
       '<label>Prix du litre (€/L)<input id="prDiesel" inputmode="decimal" placeholder="ex. 2,110"><small id="prDieselH"></small></label>' +
       '<div class="full hint" id="prSel" style="margin:0"></div><div class="full hint" id="prTrajet" style="margin:0"></div>' +
       '<div class="acts"><button class="btn blue" id="prGo">📄 Générer le PDF</button><button class="btn" id="prCalc">🧭 Calculer le trajet</button><button class="btn" id="prVide">Tout décocher</button></div></div>' +
-      '<div class="tools"><input id="prQ" type="search" placeholder="Chercher un secteur ou un dépôt"></div><div id="prList"><div class="hint">Chargement…</div></div></section></main>';
+      '<div class="tools"><input id="prQ" type="search" placeholder="Chercher un secteur ou un dépôt"></div><div id="prList"><div class="hint">Chargement…</div></div></section>' + recrutHtml() + '</main>';
     menuInit();
     initPlaintes();
     chargerPlaintes();
     $('tuGo').onclick = lancerTuto;
     initPropo();
     initPaie();
+    initRecrut();
     chargerTutos();
     $('wk').innerHTML = WEEKS.map(function(o){ var s = semaineDe(o);
       return '<option value="' + o + '">Semaine ' + s.n + (o === 1 ? ' · à venir' : o === 0 ? ' · en cours' : '') + ' (' + s.du + ' → ' + s.au + ')</option>'; }).join('');
     $('wk').value = String(w);
     $('wk').onchange = function(e){ w = +e.target.value; data = null; load(true); if (vue === 'proposition') chargerPropo(); };
-    $('refresh').onclick = function(){ load(); chargerTutos(); };
+    $('refresh').onclick = function(){ load(); chargerTutos(); if (vue === 'recrutement') chargerRecrut(true); };
     if ($('quitter')) $('quitter').onclick = function(){ try { localStorage.removeItem('mt_admin'); } catch (e) {} location.href = 'index.html'; };
     $('q').oninput = function(e){ q = e.target.value.toLowerCase(); renderList(); };
     $('st').onchange = function(e){ st = e.target.value; store('st', st); renderList(); };
@@ -341,7 +365,7 @@
       }).join('') + '</div>' : '<div class="hint">Aucun magazine à part du Seal cette semaine.</div>';
   }
   // ---- Menu à sections ----
-  var MENU = [['tournees', '🚚', 'Tournées'], ['magazines', '📰', 'Magazines'], ['plaintes', '⚠️', 'Plaintes'], ['tutos', '🎓', 'Tutoriels'], ['bonus', '⭐', 'Bonus'], ['paie', '💶', 'Fiche de paie'], ['proposition', '📄', 'Proposition']];
+  var MENU = [['tournees', '🚚', 'Tournées'], ['recrutement', '🧲', 'Recrutement'], ['magazines', '📰', 'Magazines'], ['plaintes', '⚠️', 'Plaintes'], ['tutos', '🎓', 'Tutoriels'], ['bonus', '⭐', 'Bonus'], ['paie', '💶', 'Fiche de paie'], ['proposition', '📄', 'Proposition']];
   var vue = (function(){ var h = (location.hash || '').slice(1), v = h || (function(){ try { return localStorage.getItem('adm_vue'); } catch (e) { return ''; } })();
     return MENU.some(function(m){ return m[0] === v; }) ? v : 'tournees'; })();
   function menuHtml(){ return '<nav class="menu" id="menu"><div class="in">' + MENU.map(function(m){ return '<button data-v="' + m[0] + '"><span class="mi">' + m[1] + '</span><span class="ml">' + m[2] + '</span><i class="bd" id="bd-' + m[0] + '"></i></button>'; }).join('') + '</div></nav>'; }
@@ -355,8 +379,10 @@
     vue = v; try { localStorage.setItem('adm_vue', v); } catch (e) {}
     if (v === 'proposition') chargerPropo();
     if (v === 'paie') chargerPaie();
+    if (v === 'recrutement') chargerRecrut();
     if (!init) history.replaceState(null, '', '#' + v);
     Array.prototype.forEach.call(document.querySelectorAll('#menu button'), function(b){ b.classList.toggle('on', b.dataset.v === v); });
+    document.querySelector('main').classList.toggle('large', v === 'recrutement');
     Array.prototype.forEach.call(document.querySelectorAll('main .view'), function(x){ x.classList.toggle('on', x.id === 'v-' + v); });
     var on = document.querySelector('#menu button.on'); if (on && on.scrollIntoView && !init) on.scrollIntoView({ block: 'nearest', inline: 'center' });
     if (!init) window.scrollTo(0, 0);
@@ -1309,6 +1335,161 @@
     $('paTout').onclick = envoyerTout;
     $('paRefresh').onclick = function(){ chargerPaie(true); };
     $('paModal').onclick = function(e){ if (e.target === this) fermerFiche(); };
+  }
+
+  // ================= Recrutement =================
+  // Même tableau que « Recrutement » dans Notion (vue Cartes + vue Liste), pour Sara et Yousra. Les fiches restent dans la base Notion Recrutement :
+  // un changement fait ici se voit dans Notion et inversement. Serveur : workflow n8n « Recrutement — tableau (admin) » (webhook recrutement-admin).
+  // Chargé à l'ouverture de l'onglet et avec ↻ seulement (pas de vérification périodique).
+  var RECRUT = 'https://ziani1.app.n8n.cloud/webhook/recrutement-admin';
+  var RC_COL = [['', 'Nouveau', 't-pas'], ['RDV Formation', 'RDV Formation', 't-cours'], ['RDV Coach', 'RDV Coach', 't-pause'], ['Chauffeur actif', 'Chauffeur actif', 't-clos'], ['Abandon', 'Abandon', 't-sans']];
+  var RC_DISPO = ['⏱️ < 5 h/semaine · < 5 uur/week', '📦 5–10 h/semaine · 5–10 uur/week', '📦 10–15 h/semaine · 10–15 uur/week', '💪 15–20 h/semaine · 15–20 uur/week', '🔥 20–30 h/semaine · 20–30 uur/week', '🚀 30 h+/semaine · 30+ uur/week', '🔄 Flexible selon les missions · Flexibel volgens de opdrachten'];
+  var RC_SIT = ['Sans emploi / Werkloos', 'En recherche de missions / Op zoek naar opdrachten', 'Étudiant / Student', 'Salarié à temps partiel / Deeltijds in loondienst', 'Autre / Andere'];
+  var rc = { L: null, le: 0, charge: false, qui: store('rcQui') || '', vue: store('rcVue') || 'cartes', lang: '', src: '', q: '', max: {}, ouverte: null };
+  function recrutHtml(){
+    return '<section class="view" id="v-recrutement"><div class="vt"><h2>🧲 Recrutement</h2><div class="hint">Tous les candidats (formulaires, Facebook, Indeed). Glisse une carte d’une colonne à l’autre ou change son étape dans la carte ; touche une carte pour ouvrir la fiche.</div></div>' +
+      '<div class="tools"><div class="seg" id="rcQui"><button data-v="">Tous</button><button data-v="Sara">Sara</button><button data-v="Yousra">Yousra</button></div>' +
+      '<div class="seg" id="rcVue"><button data-v="cartes">Cartes</button><button data-v="liste">Liste</button></div>' +
+      '<select id="rcLang"><option value="">FR + NL</option><option>FR</option><option>NL</option></select>' +
+      '<select id="rcSrc"><option value="">Toutes les sources</option><option>Formulaire</option><option>Facebook</option><option>Indeed</option></select>' +
+      '<input id="rcQ" type="search" placeholder="Nom, téléphone, code postal, commentaire"><button class="btn" id="rcRe" title="Actualiser">↻</button><button class="btn blue" id="rcAdd">+ Candidat</button></div>' +
+      '<div id="rcZone"><div class="hint">Chargement…</div></div><div class="paModal" id="rcModal"><div class="paBox" id="rcBox"></div></div></section>';
+  }
+  function recrutCall(body){
+    body.t = tok;
+    return fetch(RECRUT, { method:'POST', headers:{ 'Content-Type':'text/plain' }, body: JSON.stringify(body), cache:'no-store' })
+      .then(function(r){ if (r.status === 403) throw new Error('code incorrect'); if (!r.ok) throw new Error('serveur indisponible'); return r.json(); })
+      .then(function(d){ if (!d.ok) throw new Error(d.erreur || 'erreur'); return d; });
+  }
+  function chargerRecrut(force){
+    if (rc.charge || (rc.L && !force && Date.now() - rc.le < 300000)) return;
+    rc.charge = true; if ($('rcRe')) $('rcRe').disabled = true;
+    recrutCall({ a:'liste' }).then(function(d){ rc.L = d.candidats; rc.le = Date.now(); renderRecrut(); })
+      .catch(function(e){ if (rc.L) return toast('Échec : ' + e.message);
+        $('rcZone').innerHTML = '<div class="hint">Impossible de charger les candidats (' + esc(e.message) + '). <button class="btn" id="rcEssai">Réessayer</button></div>'; $('rcEssai').onclick = function(){ chargerRecrut(true); }; })
+      .then(function(){ rc.charge = false; if ($('rcRe')) $('rcRe').disabled = false; });
+  }
+  // Sans sous-traitant dans Notion : même règle que l'attribution automatique (Wallonie + France = Sara, le reste = Yousra)
+  function rcSt(c){ if (c.st) return c.st; var p = c.cp; if (!p) return ''; return p >= 10000 || (p >= 1300 && p <= 1499) || (p >= 4000 && p <= 7999) ? 'Sara' : 'Yousra'; }
+  function rcPlat(x){ return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function rcChif(x){ return String(x || '').replace(/\D/g, '').replace(/^(00)?32/, '').replace(/^0/, ''); }
+  function rcFiltres(){
+    var q = rcPlat(rc.q.trim()), n = /^[\d\s+./-]{4,}$/.test(q) ? rcChif(q) : '';
+    return rc.L.filter(function(c){ var s = rcSt(c);
+      return (!rc.qui || s === rc.qui || !s) && (!rc.lang || c.langue === rc.lang) && (!rc.src || c.source === rc.src) &&
+        (!q || rcPlat([c.nom, c.cp, c.com, c.exp].join(' ')).indexOf(q) >= 0 || (n && rcChif(c.tel).indexOf(n) >= 0)); });
+  }
+  function rcDate(iso){ if (!iso) return ''; if (iso.length === 10) return iso.split('-').reverse().join('/');
+    return new Date(iso).toLocaleString('fr-BE', { timeZone:'Europe/Brussels', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }).replace(',', ''); }
+  function rcLocal(iso){ if (!iso) return ''; if (iso.length === 10) return iso + 'T09:00'; var p = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone:'Europe/Brussels', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date(iso)).forEach(function(x){ p[x.type] = x.value; });
+    return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute; }
+  // Même texte que la formule « Prochaine étape » de Notion
+  function rcEtape(c){
+    var passe = function(d){ return Date.parse(d) < Date.now(); };
+    if (c.statut === 'RDV Formation') return !c.formation ? '⚠️ Date de formation à planifier' : passe(c.formation) ? '🔔 Vérifier si la formation a bien été faite (' + rcDate(c.formation) + ')' : '🎓 Formation : ' + rcDate(c.formation);
+    if (c.statut === 'RDV Coach') return !c.coach ? '⚠️ RDV coach à planifier' : passe(c.coach) ? '🔔 Vérifier si le RDV coach a bien été fait (' + rcDate(c.coach) + ')' : '🤝 RDV coach : ' + rcDate(c.coach);
+    if (c.statut === 'Chauffeur actif') return c.declare ? '' : '📝 Déclarer le chauffeur et signer les contrats';
+    return '';
+  }
+  function rcWa(t){ var s = String(t || '').replace(/[^\d+]/g, ''); if (!s) return ''; if (s[0] === '+') s = s.slice(1); else if (s.slice(0, 2) === '00') s = s.slice(2); else if (s[0] === '0') s = '32' + s.slice(1); return s; }
+  function rcTags(c){ var s = rcSt(c);
+    return '<div class="rcG">' + (c.langue ? '<span class="tag t-' + c.langue.toLowerCase() + '">' + c.langue + '</span>' : '') +
+      (c.vehicule ? '<span class="tag ' + (/^Oui/.test(c.vehicule) ? 't-oui">🚗 Véhicule' : 't-non">Sans véhicule') + '</span>' : '') +
+      '<span class="tag ' + (c.source === 'Indeed' ? 't-ind' : c.source === 'Facebook' ? 't-fb' : 't-form') + '">' + c.source + '</span>' +
+      (s && !rc.qui ? '<span class="tag t-' + s.toLowerCase() + '">' + s + '</span>' : '') + '</div>'; }
+  function rcTel(c){ return c.tel ? '<a href="tel:' + esc(c.tel.replace(/[^\d+]/g, '')) + '">' + esc(c.tel) + '</a> · <a href="https://wa.me/' + rcWa(c.tel) + '" target="_blank" rel="noopener">WhatsApp</a>' : 'Pas de téléphone'; }
+  function rcCarte(c){
+    var e = rcEtape(c);
+    return '<div class="rcK' + (c.envoi ? ' envoi' : '') + '" draggable="true" data-id="' + c.id + '"><b>' + esc(c.nom || 'Sans nom') + '</b>' + (e ? '<div class="et">' + esc(e) + '</div>' : '') +
+      '<div class="li">' + rcTel(c) + '</div><div class="li">📍 ' + (c.cp || '—') + ' · ' + ago(c.cree) + '</div>' + rcTags(c) +
+      (c.dispo ? '<div class="li">' + esc(c.dispo.split(' · ')[0]) + '</div>' : '') + (c.situation ? '<div class="li">' + esc(c.situation.split(' / ')[0]) + '</div>' : '') +
+      '<select aria-label="Étape">' + RC_COL.map(function(k){ return '<option value="' + k[0] + '"' + (k[0] === c.statut ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select></div>';
+  }
+  function renderRecrut(){
+    if (!rc.L || !$('rcZone')) return;
+    [['rcQui', rc.qui], ['rcVue', rc.vue]].forEach(function(x){ Array.prototype.forEach.call(document.querySelectorAll('#' + x[0] + ' button'), function(b){ b.classList.toggle('on', b.dataset.v === x[1]); }); });
+    var L = rcFiltres(), z = $('rcZone'), old = z.querySelector('.rcB'), sx = old ? old.scrollLeft : 0;
+    if (rc.vue === 'liste') {
+      var m = rc.max.liste || 100;
+      z.innerHTML = '<div class="hint" style="margin:0 0 8px">' + L.length + ' candidat' + (L.length > 1 ? 's' : '') + '</div><div class="rcL"><table><thead><tr><th>Nom</th><th>Étape</th><th>Code postal</th><th>Téléphone</th><th>Commentaires</th><th>Formation</th><th>RDV coach</th><th>Candidature</th><th>Infos</th><th>Contrats</th></tr></thead><tbody>' +
+        L.slice(0, m).map(function(c){ return '<tr data-id="' + c.id + '"><td><b>' + esc(c.nom || 'Sans nom') + '</b></td><td>' + esc(c.statut || 'Nouveau') + '</td><td>' + (c.cp || '—') + '</td><td>' + rcTel(c) + '</td><td>' + esc(c.com.length > 140 ? c.com.slice(0, 140) + '…' : c.com) + '</td><td>' + rcDate(c.formation) + '</td><td>' + rcDate(c.coach) + '</td><td>' + rcDate(c.cree).slice(0, 10) + '</td><td>' + rcTags(c) + '</td><td>' + (c.declare ? '✅' : '') + '</td></tr>'; }).join('') +
+        '</tbody></table></div>' + (L.length > m ? '<button class="btn rcPlus" data-c="liste">Afficher plus (' + (L.length - m) + ')</button>' : '');
+    } else {
+      // Comme dans Notion : une fois « Déclaré + contrats signés » coché, la carte quitte le tableau (elle reste dans Liste)
+      z.innerHTML = '<div class="rcB">' + RC_COL.map(function(k){
+        var C = L.filter(function(c){ return !c.declare && c.statut === k[0]; }), m = rc.max[k[0]] || 40;
+        return '<div class="rcC" data-s="' + k[0] + '"><h3><span class="tag ' + k[2] + '">' + k[1] + '</span><em>' + C.length + '</em></h3>' + C.slice(0, m).map(rcCarte).join('') +
+          (C.length > m ? '<button class="btn rcPlus" data-c="' + k[0] + '">Afficher plus (' + (C.length - m) + ')</button>' : '') + '</div>'; }).join('') + '</div>';
+      z.querySelector('.rcB').scrollLeft = sx;
+    }
+    badge('recrutement', rc.L.filter(function(c){ return !c.statut && !c.declare && (!rc.qui || rcSt(c) === rc.qui) && Date.now() - Date.parse(c.cree) < 864e5; }).length);
+  }
+  function rcFiche(id){ return (rc.L || []).filter(function(c){ return c.id === id; })[0]; }
+  function rcRemplacer(n){ rc.L = rc.L.map(function(c){ return c.id === n.id ? n : c; }); }
+  function rcBouger(id, statut){
+    var c = rcFiche(id); if (!c || c.statut === statut || c.envoi) return;
+    var av = c.statut; c.statut = statut; c.envoi = true; renderRecrut();
+    recrutCall({ a:'maj', id: id, f: { statut: statut } }).then(function(d){ rcRemplacer(d.candidat); toast((d.candidat.nom || 'Candidat') + ' → ' + (statut || 'Nouveau')); })
+      .catch(function(e){ c.statut = av; c.envoi = false; toast('Pas enregistré : ' + e.message); }).then(renderRecrut);
+  }
+  function rcOpt(L, v, vide){ return '<option value="">' + (vide || '—') + '</option>' + L.map(function(o){ return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
+  function rcOuvrir(id){
+    var c = id ? rcFiche(id) : { nom:'', tel:'', cp:'', statut:'', st: rc.qui, langue:'', vehicule:'', situation:'', dispo:'', com:'', exp:'', formation:'', coach:'', declare:false }; if (!c) return;
+    rc.ouverte = id || 'nouveau';
+    var v0 = { nom: c.nom, tel: c.tel, cp: c.cp ? String(c.cp) : '', statut: c.statut, st: c.st, langue: c.langue, vehicule: c.vehicule, situation: c.situation, dispo: c.dispo, com: c.com, exp: c.exp, formation: rcLocal(c.formation), coach: rcLocal(c.coach), declare: c.declare };
+    $('rcBox').innerHTML = '<div class="paHead"><div><h3>' + (id ? esc(c.nom || 'Sans nom') : 'Nouveau candidat') + '</h3><small>' + (id ? c.source + ' · candidature du ' + rcDate(c.cree) + (c.lie ? ' · fiche chauffeur créée' : '') : 'La fiche arrive aussi dans Notion.') + '</small></div><button class="btn" id="rcX">✕</button></div>' +
+      (id && c.tel ? '<div class="rcK" style="box-shadow:none;padding:6px 0;margin:0;cursor:default">' + rcTel(c) + '</div>' : '') +
+      '<div class="rcF"><label>Étape<select data-k="statut">' + rcOpt(RC_COL.slice(1).map(function(k){ return k[0]; }), c.statut, 'Nouveau') + '</select></label><label>Sous-traitant<select data-k="st">' + rcOpt(['Sara', 'Yousra'], c.st, 'Selon le code postal') + '</select></label>' +
+      '<label>Date formation<input type="datetime-local" data-k="formation" value="' + v0.formation + '"></label><label>Date RDV coach<input type="datetime-local" data-k="coach" value="' + v0.coach + '"></label>' +
+      '<label class="full">Commentaires<textarea data-k="com">' + esc(c.com) + '</textarea></label><label class="full">Expérience livraison<input data-k="exp" value="' + esc(c.exp) + '"></label>' +
+      '<label>Nom<input data-k="nom" value="' + esc(c.nom) + '"></label><label>Téléphone<input data-k="tel" inputmode="tel" value="' + esc(c.tel) + '"></label>' +
+      '<label>Code postal<input data-k="cp" inputmode="numeric" maxlength="5" value="' + v0.cp + '"></label><label>Langue<select data-k="langue">' + rcOpt(['FR', 'NL'], c.langue) + '</select></label>' +
+      '<label>Véhicule<select data-k="vehicule">' + rcOpt(['Oui / Ja', 'Non / Nee'], c.vehicule) + '</select></label><label>Situation<select data-k="situation">' + rcOpt(RC_SIT, c.situation) + '</select></label>' +
+      '<label class="full">Disponibilités<select data-k="dispo">' + rcOpt(RC_DISPO, c.dispo) + '</select></label>' +
+      (id ? '<label class="ck full"><input type="checkbox" data-k="declare"' + (c.declare ? ' checked' : '') + '> Déclaré + contrats signés (crée la fiche chauffeur)</label>' : '') + '</div>' +
+      '<div class="paActs"><button class="btn" id="rcAnn">Annuler</button><button class="btn blue" id="rcOk">' + (id ? 'Enregistrer' : 'Ajouter') + '</button></div>';
+    $('rcModal').classList.add('on'); document.body.style.overflow = 'hidden';
+    function lire(){ var f = {}; Array.prototype.forEach.call(document.querySelectorAll('#rcBox [data-k]'), function(e){ var k = e.dataset.k, v = e.type === 'checkbox' ? e.checked : k === 'com' ? e.value : e.value.trim(); if (v !== v0[k]) f[k] = v; }); return f; }
+    function fermer(){ rc.ouverte = null; $('rcModal').classList.remove('on'); document.body.style.overflow = ''; }
+    function quitter(){ if (Object.keys(lire()).length && !confirm('Fermer sans enregistrer ?')) return; fermer(); }
+    $('rcX').onclick = $('rcAnn').onclick = quitter;
+    $('rcModal').onclick = function(e){ if (e.target === this) quitter(); };
+    $('rcOk').onclick = function(){
+      var f = lire(), b = this;
+      if ('nom' in f || !id) { if (!(f.nom || '').trim()) return toast('Il manque le nom'); }
+      if (!id && (!f.tel || !f.cp)) return toast('Le téléphone et le code postal sont obligatoires');
+      if (f.cp && !/^[1-9]\d{3,4}$/.test(f.cp)) return toast('Code postal non valide');
+      if (!Object.keys(f).length) return fermer();
+      if (f.declare === true && !confirm('Confirmer « Déclaré + contrats signés » pour ' + (f.nom || c.nom) + ' ? Sa fiche chauffeur sera créée automatiquement.')) return;
+      b.disabled = true; b.textContent = 'Enregistrement…';
+      recrutCall(id ? { a:'maj', id: id, f: f } : { a:'ajouter', f: f }).then(function(d){
+        if (id) rcRemplacer(d.candidat); else rc.L.unshift(d.candidat);
+        fermer(); renderRecrut(); toast(id ? 'Enregistré' : 'Candidat ajouté');
+      }).catch(function(e){ b.disabled = false; b.textContent = id ? 'Enregistrer' : 'Ajouter'; toast('Pas enregistré : ' + e.message); });
+    };
+  }
+  function initRecrut(){
+    var z = $('rcZone'), prise = null;
+    function seg(i, k, s){ $(i).onclick = function(e){ var b = e.target.closest('button'); if (!b) return; rc[k] = b.dataset.v; store(s, rc[k]); rc.max = {}; renderRecrut(); }; }
+    seg('rcQui', 'qui', 'rcQui'); seg('rcVue', 'vue', 'rcVue');
+    $('rcLang').onchange = function(){ rc.lang = this.value; renderRecrut(); };
+    $('rcSrc').onchange = function(){ rc.src = this.value; renderRecrut(); };
+    $('rcQ').oninput = function(){ rc.q = this.value; renderRecrut(); };
+    $('rcRe').onclick = function(){ chargerRecrut(true); };
+    $('rcAdd').onclick = function(){ if (rc.L) rcOuvrir(null); };
+    z.onclick = function(e){
+      var p = e.target.closest('.rcPlus'); if (p) { rc.max[p.dataset.c] = (rc.max[p.dataset.c] || (p.dataset.c === 'liste' ? 100 : 40)) + 100; return renderRecrut(); }
+      if (e.target.closest('a,select')) return;
+      var k = e.target.closest('[data-id]'); if (k) rcOuvrir(k.dataset.id);
+    };
+    z.onchange = function(e){ var k = e.target.closest('.rcK'); if (k && e.target.tagName === 'SELECT') rcBouger(k.dataset.id, e.target.value); };
+    function vise(col){ Array.prototype.forEach.call(z.querySelectorAll('.rcC'), function(x){ x.classList.toggle('vise', x === col); }); }
+    z.ondragstart = function(e){ var k = e.target.closest && e.target.closest('.rcK'); if (!k) return; prise = k.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', prise); k.classList.add('prise'); };
+    z.ondragover = function(e){ var c = e.target.closest('.rcC'); if (!prise || !c) return; e.preventDefault(); vise(c); };
+    z.ondrop = function(e){ var c = e.target.closest('.rcC'); if (!prise || !c) return; e.preventDefault(); var i = prise; prise = null; vise(null); rcBouger(i, c.dataset.s); };
+    z.ondragend = function(){ prise = null; vise(null); var k = z.querySelector('.prise'); if (k) k.classList.remove('prise'); };
+    if (rc.L) renderRecrut();
   }
 
   function load(first){
