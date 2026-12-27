@@ -298,7 +298,6 @@
       '<div class="tools"><input id="prQ" type="search" placeholder="Chercher un secteur ou un dépôt"></div><div id="prList"><div class="hint">Chargement…</div></div></section>' + recrutHtml() + '</main>';
     menuInit();
     initPlaintes();
-    chargerPlaintes();
     $('tuGo').onclick = lancerTuto;
     initPropo();
     initPaie();
@@ -308,7 +307,7 @@
       return '<option value="' + o + '">Semaine ' + s.n + (o === 1 ? ' · à venir' : o === 0 ? ' · en cours' : '') + ' (' + s.du + ' → ' + s.au + ')</option>'; }).join('');
     $('wk').value = String(w);
     $('wk').onchange = function(e){ w = +e.target.value; data = null; load(true); if (vue === 'proposition') chargerPropo(); };
-    $('refresh').onclick = function(){ load(); chargerTutos(); if (vue === 'recrutement') chargerRecrut(true); };
+    $('refresh').onclick = function(){ load(); if (vue === 'tutos') chargerTutos(); if (vue === 'plaintes') chargerPlaintes(); if (vue === 'recrutement') chargerRecrut(true); };
     if ($('quitter')) $('quitter').onclick = function(){ try { localStorage.removeItem('mt_admin'); } catch (e) {} location.href = 'index.html'; };
     $('q').oninput = function(e){ q = e.target.value.toLowerCase(); renderList(); };
     $('st').onchange = function(e){ st = e.target.value; store('st', st); renderList(); };
