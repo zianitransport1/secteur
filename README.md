@@ -68,3 +68,5 @@ Serveur : workflow n8n « Recrutement — tableau (admin) » (webhook `recruteme
 « Déclaré + contrats signés » crée la fiche chauffeur (automatisation Notion ; relancée par le workflow après 30 s si rien n'a été créé).
 Commentaires : fil sur chaque fiche (bouton « 💬 »), signés Sara / Yousra / Mohamed. Table n8n « Commentaires recrutement », workflow « Recrutement — commentaires (admin) »
 (webhook `recrutement-commentaire`) ; aussi écrits sur la fiche Notion si l'intégration Notion « N8n » a le droit de lire et d'insérer des commentaires.
+Étapes (depuis le 28/12/2026) : Nouveau → En attente (« À recontacter le ») / Test (« Date de test ») / Abandon, puis Chauffeur actif ou Abandon.
+Passer une carte en En attente ou Test ouvre une petite fenêtre qui demande la date. La pastille du menu compte aussi les rappels et tests échus.
