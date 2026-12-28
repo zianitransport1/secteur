@@ -183,6 +183,8 @@
   .rcB{display:flex;gap:10px;overflow-x:auto;align-items:stretch;padding-bottom:10px;height:max(440px,calc(100vh - 250px))}
   .rcC{flex:1 0 188px;max-width:380px;min-width:0;background:#e9eef5;border-radius:14px;padding:10px 4px 4px 8px;border:2px solid transparent;display:flex;flex-direction:column}
   .rcD{flex:1;overflow-y:auto;min-height:0;padding-right:4px;overscroll-behavior:contain}
+  .rcC.plie{flex:0 0 112px;padding:10px 8px;align-items:center;text-align:center;border:2px dashed #fca5a5;background:#fef2f2}.rcC.plie h3{flex-direction:column;gap:6px}.rcC.plie.vise{background:#fecaca;border-color:var(--red)}
+  .rcPl{flex:1;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#b91c1c;line-height:1.7}
   .rcK.flash{animation:rcf 2.4s}@keyframes rcf{0%,60%{box-shadow:0 0 0 3px var(--brand)}100%{box-shadow:0 1px 3px rgba(15,23,42,.08)}}
   .rcCo{margin-top:7px;background:#fffbeb;border-left:3px solid #f59e0b;border-radius:6px;padding:5px 8px;font-size:12.5px;color:#451a03;white-space:pre-line}.rcCo small{color:#92400e}
   .rcCoB{border:0;background:none;color:var(--blue);font-weight:700;font-size:12.5px;padding:7px 0 0;cursor:pointer}
@@ -211,7 +213,7 @@
   .rcF{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.rcF label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--mut);min-width:0}
   .rcF .full{grid-column:1/-1}.rcF input,.rcF select,.rcF textarea{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:15px;font-weight:500;color:var(--ink);background:#fff;width:100%;min-width:0}
   .rcF textarea{min-height:80px;resize:vertical}.rcF .ck{flex-direction:row;align-items:center;color:var(--ink);font-size:14px}.rcF .ck input{width:20px;height:20px;flex:none}
-  @media (max-width:760px){.rcC{flex-basis:84vw;max-width:84vw}.rcB{scroll-snap-type:x proximity;height:78vh}.rcC{scroll-snap-align:start}.rcF{grid-template-columns:1fr}}
+  @media (max-width:760px){.rcC{flex-basis:84vw;max-width:84vw}.rcC.plie{flex-basis:112px}.rcB{scroll-snap-type:x proximity;height:78vh}.rcC{scroll-snap-align:start}.rcF{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1427,7 +1429,7 @@
     if (!rc.L || !$('rcZone')) return;
     [['rcQui', rc.qui], ['rcVue', rc.vue]].forEach(function(x){ Array.prototype.forEach.call(document.querySelectorAll('#' + x[0] + ' button'), function(b){ b.classList.toggle('on', b.dataset.v === x[1]); }); });
     var L = rcFiltres(), z = $('rcZone'), old = z.querySelector('.rcB'), sx = old ? old.scrollLeft : 0, sy = {};
-    if (old) Array.prototype.forEach.call(old.querySelectorAll('.rcC'), function(c){ sy[c.dataset.s] = c.querySelector('.rcD').scrollTop; });
+    if (old) Array.prototype.forEach.call(old.querySelectorAll('.rcC'), function(c){ var d = c.querySelector('.rcD'); if (d) sy[c.dataset.s] = d.scrollTop; });
     if (rc.vue === 'liste') {
       var m = rc.max.liste || 100;
       z.innerHTML = '<div class="hint" style="margin:0 0 8px">' + L.length + ' candidat' + (L.length > 1 ? 's' : '') + '</div><div class="rcL"><table><thead><tr><th>Origine</th><th>Nom</th><th>Étape</th><th>Code postal</th><th>Téléphone</th><th>Commentaires</th><th>Formation</th><th>RDV coach</th><th>Candidature</th><th>Infos</th><th>Contrats</th></tr></thead><tbody>' +
@@ -1439,10 +1441,12 @@
         var C = L.filter(function(c){ return !c.declare && c.statut === k[0]; }), m = rc.max[k[0]] || 40;
         // Nouveau : dernière candidature d'abord. Les autres colonnes : dernière carte déplacée ou modifiée d'abord
         if (k[0]) C.sort(function(a, b){ return a.maj < b.maj ? 1 : a.maj > b.maj ? -1 : 0; });
-        return '<div class="rcC" data-s="' + k[0] + '"><h3><span class="tag ' + k[2] + '">' + k[1] + '</span><em>' + C.length + '</em></h3><div class="rcD">' + (C.length ? '' : '<div class="hint" style="margin:8px 4px">Aucune carte</div>') + C.slice(0, m).map(rcCarte).join('') +
+        // Abandon reste replié : on y glisse une carte, elle n'est plus affichée (« Voir » l'ouvre le temps d'une vérification)
+        if (k[0] === 'Abandon' && !rc.voirAb) return '<div class="rcC plie" data-s="Abandon"><h3><span class="tag ' + k[2] + '">Abandon</span><em>' + C.length + '</em></h3><div class="rcPl">🗑️<br>Glisse ici</div><button class="rcCoB" data-ab="1">Voir</button></div>';
+        return '<div class="rcC" data-s="' + k[0] + '"><h3><span class="tag ' + k[2] + '">' + k[1] + '</span><em>' + C.length + '</em>' + (k[0] === 'Abandon' ? '<button class="rcCoB" data-ab="1" style="padding:0;margin-left:auto">Replier</button>' : '') + '</h3><div class="rcD">' + (C.length ? '' : '<div class="hint" style="margin:8px 4px">Aucune carte</div>') + C.slice(0, m).map(rcCarte).join('') +
           (C.length > m ? '<button class="btn rcPlus" data-c="' + k[0] + '">Afficher plus (' + (C.length - m) + ')</button>' : '') + '</div></div>'; }).join('') + '</div>';
       z.querySelector('.rcB').scrollLeft = sx;
-      Array.prototype.forEach.call(z.querySelectorAll('.rcC'), function(c){ if (sy[c.dataset.s]) c.querySelector('.rcD').scrollTop = sy[c.dataset.s]; });
+      Array.prototype.forEach.call(z.querySelectorAll('.rcC'), function(c){ var d = c.querySelector('.rcD'); if (d && sy[c.dataset.s]) d.scrollTop = sy[c.dataset.s]; });
       if (rc.flash) { var fl = z.querySelector('.rcK[data-id="' + rc.flash + '"]'); if (fl) { fl.closest('.rcD').scrollTop = Math.max(0, fl.offsetTop - fl.closest('.rcD').offsetTop - 8); fl.classList.add('flash'); } }
     }
     badge('recrutement', rc.L.filter(function(c){ return !c.statut && !c.declare && (!rc.qui || rcSt(c) === rc.qui) && Date.now() - Date.parse(c.cree) < 864e5; }).length);
@@ -1523,6 +1527,7 @@
     $('rcRe').onclick = function(){ chargerRecrut(true); };
     $('rcAdd').onclick = function(){ if (rc.L) rcOuvrir(null); };
     z.onclick = function(e){
+      if (e.target.closest('[data-ab]')) { rc.voirAb = !rc.voirAb; return renderRecrut(); }
       var p = e.target.closest('.rcPlus'); if (p) { rc.max[p.dataset.c] = (rc.max[p.dataset.c] || (p.dataset.c === 'liste' ? 100 : 40)) + 100; return renderRecrut(); }
       if (e.target.closest('a,select')) return;
       var k = e.target.closest('[data-id]'); if (k) rcOuvrir(k.dataset.id, !!e.target.closest('[data-com]'));
