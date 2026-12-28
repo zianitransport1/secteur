@@ -66,3 +66,5 @@ Les fiches restent dans Notion : un changement dans l'admin se voit dans Notion 
 Indeed : candidatures envoyées à « Recrutement — Candidatures Indeed → Notion » (webhook `candidatures-indeed-recrutement`), une personne = une fiche (référence Indeed + téléphone). Chargé à l'ouverture de l'onglet et avec ↻, jamais en boucle.
 Serveur : workflow n8n « Recrutement — tableau (admin) » (webhook `recrutement-admin`, actions `liste`, `ajouter`, `maj`).
 « Déclaré + contrats signés » crée la fiche chauffeur (automatisation Notion ; relancée par le workflow après 30 s si rien n'a été créé).
+Commentaires : fil sur chaque fiche (bouton « 💬 »), signés Sara / Yousra / Mohamed. Table n8n « Commentaires recrutement », workflow « Recrutement — commentaires (admin) »
+(webhook `recrutement-commentaire`) ; aussi écrits sur la fiche Notion si l'intégration Notion « N8n » a le droit de lire et d'insérer des commentaires.

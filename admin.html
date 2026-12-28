@@ -180,8 +180,16 @@
   .paTot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding:12px;background:#eaf6ff;border-radius:12px}.paTot b{font-size:17px}
   .paActs{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
   main.large{max-width:1700px}
-  .rcB{display:flex;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:14px}
-  .rcC{flex:1 0 250px;max-width:360px;min-width:0;background:#e9eef5;border-radius:14px;padding:10px;border:2px solid transparent}
+  .rcB{display:flex;gap:10px;overflow-x:auto;align-items:stretch;padding-bottom:10px;height:max(440px,calc(100vh - 250px))}
+  .rcC{flex:1 0 188px;max-width:380px;min-width:0;background:#e9eef5;border-radius:14px;padding:10px 4px 4px 8px;border:2px solid transparent;display:flex;flex-direction:column}
+  .rcD{flex:1;overflow-y:auto;min-height:0;padding-right:4px;overscroll-behavior:contain}
+  .rcK.flash{animation:rcf 2.4s}@keyframes rcf{0%,60%{box-shadow:0 0 0 3px var(--brand)}100%{box-shadow:0 1px 3px rgba(15,23,42,.08)}}
+  .rcCo{margin-top:7px;background:#fffbeb;border-left:3px solid #f59e0b;border-radius:6px;padding:5px 8px;font-size:12.5px;color:#451a03;white-space:pre-line}.rcCo small{color:#92400e}
+  .rcCoB{border:0;background:none;color:var(--blue);font-weight:700;font-size:12.5px;padding:7px 0 0;cursor:pointer}
+  .rcBar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:40;display:none;gap:6px;background:rgba(15,23,42,.92);border-radius:14px;padding:8px}.rcBar.on{display:flex}
+  .rcBar div{flex:1;min-width:0;text-align:center;font-size:12px;font-weight:800;padding:14px 4px;border-radius:10px;background:#fff}.rcBar div.vise{background:var(--brand);color:#fff}
+  .rcFil{margin-top:12px;background:var(--soft);border-radius:12px;padding:12px}.rcFil h4{margin:0 0 8px;font-size:14px}.rcFil .m{background:#fff;border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}.rcFil .m small{display:block;color:var(--mut);font-size:12px;margin-bottom:2px}
+  .rcFil textarea{width:100%;min-height:62px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:15px;resize:vertical}.rcFil .b{display:flex;gap:8px;margin-top:6px;align-items:center;justify-content:flex-end;font-size:13px;color:var(--mut)}.rcFil select{border:1px solid var(--line);border-radius:9px;padding:8px;background:#fff}
   .rcC.vise{border-color:var(--brand);background:#e0f2fe}
   .rcC h3{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px}.rcC h3 em{font-style:normal;color:var(--mut);font-weight:600}
   .rcC h3 .tag{font-size:13px}
@@ -203,7 +211,7 @@
   .rcF{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.rcF label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--mut);min-width:0}
   .rcF .full{grid-column:1/-1}.rcF input,.rcF select,.rcF textarea{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:15px;font-weight:500;color:var(--ink);background:#fff;width:100%;min-width:0}
   .rcF textarea{min-height:80px;resize:vertical}.rcF .ck{flex-direction:row;align-items:center;color:var(--ink);font-size:14px}.rcF .ck input{width:20px;height:20px;flex:none}
-  @media (max-width:760px){.rcC{flex-basis:84vw;max-width:84vw}.rcB{scroll-snap-type:x proximity}.rcC{scroll-snap-align:start}.rcF{grid-template-columns:1fr}}
+  @media (max-width:760px){.rcC{flex-basis:84vw;max-width:84vw}.rcB{scroll-snap-type:x proximity;height:78vh}.rcC{scroll-snap-align:start}.rcF{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1345,6 +1353,7 @@
   // un changement fait ici se voit dans Notion et inversement. Serveur : workflow n8n « Recrutement — tableau (admin) » (webhook recrutement-admin).
   // Chargé à l'ouverture de l'onglet et avec ↻ seulement (pas de vérification périodique).
   var RECRUT = 'https://ziani1.app.n8n.cloud/webhook/recrutement-admin';
+  var RC_COM = 'https://ziani1.app.n8n.cloud/webhook/recrutement-commentaire';
   var RC_COL = [['', 'Nouveau', 't-pas'], ['RDV Formation', 'RDV Formation', 't-cours'], ['RDV Coach', 'RDV Coach', 't-pause'], ['Chauffeur actif', 'Chauffeur actif', 't-clos'], ['Abandon', 'Abandon', 't-sans']];
   var RC_DISPO = ['⏱️ < 5 h/semaine · < 5 uur/week', '📦 5–10 h/semaine · 5–10 uur/week', '📦 10–15 h/semaine · 10–15 uur/week', '💪 15–20 h/semaine · 15–20 uur/week', '🔥 20–30 h/semaine · 20–30 uur/week', '🚀 30 h+/semaine · 30+ uur/week', '🔄 Flexible selon les missions · Flexibel volgens de opdrachten'];
   var RC_SIT = ['Sans emploi / Werkloos', 'En recherche de missions / Op zoek naar opdrachten', 'Étudiant / Student', 'Salarié à temps partiel / Deeltijds in loondienst', 'Autre / Andere'];
@@ -1356,11 +1365,11 @@
       '<select id="rcLang"><option value="">FR + NL</option><option>FR</option><option>NL</option></select>' +
       '<select id="rcSrc"><option value="">Toutes les sources</option><option>Indeed</option><option>Facebook</option><option>Formulaire</option><option>WhatsApp</option><option>Bouche-à-oreille</option><option>Autre</option></select>' +
       '<input id="rcQ" type="search" placeholder="Nom, téléphone, code postal, commentaire"><button class="btn" id="rcRe" title="Actualiser">↻</button><button class="btn blue" id="rcAdd">+ Candidat</button></div>' +
-      '<div id="rcZone"><div class="hint">Chargement…</div></div><div class="paModal" id="rcModal"><div class="paBox" id="rcBox"></div></div></section>';
+      '<div id="rcZone"><div class="hint">Chargement…</div></div><div class="rcBar" id="rcBar">' + RC_COL.map(function(k){ return '<div data-s="' + k[0] + '">' + k[1] + '</div>'; }).join('') + '</div><div class="paModal" id="rcModal"><div class="paBox" id="rcBox"></div></div></section>';
   }
-  function recrutCall(body){
+  function recrutCall(body, url){
     body.t = tok;
-    return fetch(RECRUT, { method:'POST', headers:{ 'Content-Type':'text/plain' }, body: JSON.stringify(body), cache:'no-store' })
+    return fetch(url || RECRUT, { method:'POST', headers:{ 'Content-Type':'text/plain' }, body: JSON.stringify(body), cache:'no-store' })
       .then(function(r){ if (r.status === 403) throw new Error('code incorrect'); if (!r.ok) throw new Error('serveur indisponible'); return r.json(); })
       .then(function(d){ if (!d.ok) throw new Error(d.erreur || 'erreur'); return d; });
   }
@@ -1380,7 +1389,7 @@
     var q = rcPlat(rc.q.trim()), n = /^[\d\s+./-]{4,}$/.test(q) ? rcChif(q) : '';
     return rc.L.filter(function(c){ var s = rcSt(c);
       return (!rc.qui || s === rc.qui || !s) && (!rc.lang || c.langue === rc.lang) && (!rc.src || c.source === rc.src || (rc.src === 'Indeed' && c.indeed)) &&
-        (!q || rcPlat([c.nom, c.cp, c.com, c.exp].join(' ')).indexOf(q) >= 0 || (n && rcChif(c.tel).indexOf(n) >= 0)); });
+        (!q || rcPlat([c.nom, c.cp, c.com, c.exp].concat((c.coms || []).map(function(m){ return m.txt; })).join(' ')).indexOf(q) >= 0 || (n && rcChif(c.tel).indexOf(n) >= 0)); });
   }
   function rcDate(iso){ if (!iso) return ''; if (iso.length === 10) return iso.split('-').reverse().join('/');
     return new Date(iso).toLocaleString('fr-BE', { timeZone:'Europe/Brussels', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }).replace(',', ''); }
@@ -1404,50 +1413,60 @@
       (c.vehicule ? '<span class="tag ' + (/^Oui/.test(c.vehicule) ? 't-oui">🚗 Véhicule' : 't-non">Sans véhicule') + '</span>' : '') +
       (s && !rc.qui ? '<span class="tag t-' + s.toLowerCase() + '">' + s + '</span>' : '') + '</div>'; }
   function rcTel(c){ return c.tel ? '<a href="tel:' + esc(c.tel.replace(/[^\d+]/g, '')) + '">' + esc(c.tel) + '</a> · <a href="https://wa.me/' + rcWa(c.tel) + '" target="_blank" rel="noopener">WhatsApp</a>' : 'Pas de téléphone'; }
+  function rcCourt(t, n){ return t.length > n ? t.slice(0, n) + '…' : t; }
+  function rcDernier(c){ var L = c.coms || [], d = L[L.length - 1]; return d ? '<div class="rcCo"><small>' + esc(d.par) + ' · ' + rcDate(d.le).slice(0, 5) + '</small>\n' + esc(rcCourt(d.txt, 140)) + '</div>' : ''; }
   function rcCarte(c){
     var e = rcEtape(c);
     return '<div class="rcK' + (c.envoi ? ' envoi' : '') + '" draggable="true" data-id="' + c.id + '">' + rcSource(c) + '<b>' + esc(c.nom || 'Sans nom') + '</b>' + (e ? '<div class="et">' + esc(e) + '</div>' : '') +
       '<div class="li">' + rcTel(c) + '</div><div class="li">📍 ' + (c.cp || '—') + ' · ' + ago(c.cree) + '</div>' + rcTags(c) +
       (c.dispo ? '<div class="li">' + esc(c.dispo.split(' · ')[0]) + '</div>' : '') + (c.situation ? '<div class="li">' + esc(c.situation.split(' / ')[0]) + '</div>' : '') +
+      rcDernier(c) + '<button class="rcCoB" data-com="1">💬 ' + ((c.coms || []).length ? 'Commentaires (' + c.coms.length + ')' : 'Laisser un commentaire') + '</button>' +
       '<select aria-label="Étape">' + RC_COL.map(function(k){ return '<option value="' + k[0] + '"' + (k[0] === c.statut ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select></div>';
   }
   function renderRecrut(){
     if (!rc.L || !$('rcZone')) return;
     [['rcQui', rc.qui], ['rcVue', rc.vue]].forEach(function(x){ Array.prototype.forEach.call(document.querySelectorAll('#' + x[0] + ' button'), function(b){ b.classList.toggle('on', b.dataset.v === x[1]); }); });
-    var L = rcFiltres(), z = $('rcZone'), old = z.querySelector('.rcB'), sx = old ? old.scrollLeft : 0;
+    var L = rcFiltres(), z = $('rcZone'), old = z.querySelector('.rcB'), sx = old ? old.scrollLeft : 0, sy = {};
+    if (old) Array.prototype.forEach.call(old.querySelectorAll('.rcC'), function(c){ sy[c.dataset.s] = c.querySelector('.rcD').scrollTop; });
     if (rc.vue === 'liste') {
       var m = rc.max.liste || 100;
       z.innerHTML = '<div class="hint" style="margin:0 0 8px">' + L.length + ' candidat' + (L.length > 1 ? 's' : '') + '</div><div class="rcL"><table><thead><tr><th>Origine</th><th>Nom</th><th>Étape</th><th>Code postal</th><th>Téléphone</th><th>Commentaires</th><th>Formation</th><th>RDV coach</th><th>Candidature</th><th>Infos</th><th>Contrats</th></tr></thead><tbody>' +
-        L.slice(0, m).map(function(c){ return '<tr data-id="' + c.id + '"><td>' + rcSource(c) + '</td><td><b>' + esc(c.nom || 'Sans nom') + '</b></td><td>' + esc(c.statut || 'Nouveau') + '</td><td>' + (c.cp || '—') + '</td><td>' + rcTel(c) + '</td><td>' + esc(c.com.length > 140 ? c.com.slice(0, 140) + '…' : c.com) + '</td><td>' + rcDate(c.formation) + '</td><td>' + rcDate(c.coach) + '</td><td>' + rcDate(c.cree).slice(0, 10) + '</td><td>' + rcTags(c) + '</td><td>' + (c.declare ? '✅' : '') + '</td></tr>'; }).join('') +
+        L.slice(0, m).map(function(c){ return '<tr data-id="' + c.id + '"><td>' + rcSource(c) + '</td><td><b>' + esc(c.nom || 'Sans nom') + '</b></td><td>' + esc(c.statut || 'Nouveau') + '</td><td>' + (c.cp || '—') + '</td><td>' + rcTel(c) + '</td><td>' + rcDernier(c) + esc(rcCourt(c.com, 140)) + '</td><td>' + rcDate(c.formation) + '</td><td>' + rcDate(c.coach) + '</td><td>' + rcDate(c.cree).slice(0, 10) + '</td><td>' + rcTags(c) + '</td><td>' + (c.declare ? '✅' : '') + '</td></tr>'; }).join('') +
         '</tbody></table></div>' + (L.length > m ? '<button class="btn rcPlus" data-c="liste">Afficher plus (' + (L.length - m) + ')</button>' : '');
     } else {
       // Comme dans Notion : une fois « Déclaré + contrats signés » coché, la carte quitte le tableau (elle reste dans Liste)
       z.innerHTML = '<div class="rcB">' + RC_COL.map(function(k){
         var C = L.filter(function(c){ return !c.declare && c.statut === k[0]; }), m = rc.max[k[0]] || 40;
-        return '<div class="rcC" data-s="' + k[0] + '"><h3><span class="tag ' + k[2] + '">' + k[1] + '</span><em>' + C.length + '</em></h3>' + C.slice(0, m).map(rcCarte).join('') +
-          (C.length > m ? '<button class="btn rcPlus" data-c="' + k[0] + '">Afficher plus (' + (C.length - m) + ')</button>' : '') + '</div>'; }).join('') + '</div>';
+        // Nouveau : dernière candidature d'abord. Les autres colonnes : dernière carte déplacée ou modifiée d'abord
+        if (k[0]) C.sort(function(a, b){ return a.maj < b.maj ? 1 : a.maj > b.maj ? -1 : 0; });
+        return '<div class="rcC" data-s="' + k[0] + '"><h3><span class="tag ' + k[2] + '">' + k[1] + '</span><em>' + C.length + '</em></h3><div class="rcD">' + (C.length ? '' : '<div class="hint" style="margin:8px 4px">Aucune carte</div>') + C.slice(0, m).map(rcCarte).join('') +
+          (C.length > m ? '<button class="btn rcPlus" data-c="' + k[0] + '">Afficher plus (' + (C.length - m) + ')</button>' : '') + '</div></div>'; }).join('') + '</div>';
       z.querySelector('.rcB').scrollLeft = sx;
+      Array.prototype.forEach.call(z.querySelectorAll('.rcC'), function(c){ if (sy[c.dataset.s]) c.querySelector('.rcD').scrollTop = sy[c.dataset.s]; });
+      if (rc.flash) { var fl = z.querySelector('.rcK[data-id="' + rc.flash + '"]'); if (fl) { fl.closest('.rcD').scrollTop = Math.max(0, fl.offsetTop - fl.closest('.rcD').offsetTop - 8); fl.classList.add('flash'); } }
     }
     badge('recrutement', rc.L.filter(function(c){ return !c.statut && !c.declare && (!rc.qui || rcSt(c) === rc.qui) && Date.now() - Date.parse(c.cree) < 864e5; }).length);
   }
   function rcFiche(id){ return (rc.L || []).filter(function(c){ return c.id === id; })[0]; }
-  function rcRemplacer(n){ rc.L = rc.L.map(function(c){ return c.id === n.id ? n : c; }); }
+  function rcRemplacer(n){ rc.L = rc.L.map(function(c){ if (c.id !== n.id) return c; n.coms = c.coms; return n; }); }
   function rcBouger(id, statut){
     var c = rcFiche(id); if (!c || c.statut === statut || c.envoi) return;
-    var av = c.statut; c.statut = statut; c.envoi = true; renderRecrut();
+    var av = c.statut, avm = c.maj; c.statut = statut; c.maj = new Date().toISOString(); c.envoi = true; rc.flash = id; renderRecrut();
     recrutCall({ a:'maj', id: id, f: { statut: statut } }).then(function(d){ rcRemplacer(d.candidat); toast((d.candidat.nom || 'Candidat') + ' → ' + (statut || 'Nouveau')); })
-      .catch(function(e){ c.statut = av; c.envoi = false; toast('Pas enregistré : ' + e.message); }).then(renderRecrut);
+      .catch(function(e){ c.statut = av; c.maj = avm; c.envoi = false; toast('Pas enregistré : ' + e.message); }).then(function(){ renderRecrut(); setTimeout(function(){ if (rc.flash === id) rc.flash = null; }, 2500); });
   }
   function rcOpt(L, v, vide){ return '<option value="">' + (vide || '—') + '</option>' + L.map(function(o){ return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
-  function rcOuvrir(id){
+  function rcOuvrir(id, surCom){
     var c = id ? rcFiche(id) : { nom:'', tel:'', cp:'', statut:'', st: rc.qui, langue:'', vehicule:'', situation:'', dispo:'', com:'', exp:'', formation:'', coach:'', declare:false }; if (!c) return;
     rc.ouverte = id || 'nouveau';
     var v0 = { nom: c.nom, tel: c.tel, cp: c.cp ? String(c.cp) : '', statut: c.statut, st: c.st, langue: c.langue, vehicule: c.vehicule, situation: c.situation, dispo: c.dispo, com: c.com, exp: c.exp, formation: rcLocal(c.formation), coach: rcLocal(c.coach), declare: c.declare };
     $('rcBox').innerHTML = '<div class="paHead"><div><h3>' + (id ? esc(c.nom || 'Sans nom') : 'Nouveau candidat') + '</h3><small>' + (id ? 'Vient de : ' + c.source + ' · candidature du ' + rcDate(c.cree) + (c.lie ? ' · fiche chauffeur créée' : '') : 'La fiche arrive aussi dans Notion.') + '</small></div><button class="btn" id="rcX">✕</button></div>' +
       (id && c.tel ? '<div class="rcK" style="box-shadow:none;padding:6px 0;margin:0;cursor:default">' + rcTel(c) + '</div>' : '') +
+      (id ? '<div class="rcFil"><h4>💬 Commentaires</h4><div id="rcMs"></div><textarea id="rcTxt" placeholder="Écrire un commentaire (ex. appelé 2 fois, ne répond pas)"></textarea>' +
+        '<div class="b"><label>Signé <select id="rcPar"><option value="">Choisir…</option><option>Sara</option><option>Yousra</option><option>Mohamed</option></select></label><button class="btn blue" id="rcPub">Publier</button></div></div>' : '') +
       '<div class="rcF">' + (id ? '' : '<label class="full">D’où vient-il ?<select id="rcOri"><option>Autre</option><option>WhatsApp</option><option>Bouche-à-oreille</option><option>Facebook</option><option>Indeed</option></select></label>') + '<label>Étape<select data-k="statut">' + rcOpt(RC_COL.slice(1).map(function(k){ return k[0]; }), c.statut, 'Nouveau') + '</select></label><label>Sous-traitant<select data-k="st">' + rcOpt(['Sara', 'Yousra'], c.st, 'Selon le code postal') + '</select></label>' +
       '<label>Date formation<input type="datetime-local" data-k="formation" value="' + v0.formation + '"></label><label>Date RDV coach<input type="datetime-local" data-k="coach" value="' + v0.coach + '"></label>' +
-      '<label class="full">Commentaires<textarea data-k="com">' + esc(c.com) + '</textarea></label><label class="full">Expérience livraison<input data-k="exp" value="' + esc(c.exp) + '"></label>' +
+      '<label class="full">Infos de la candidature<textarea data-k="com">' + esc(c.com) + '</textarea></label><label class="full">Expérience livraison<input data-k="exp" value="' + esc(c.exp) + '"></label>' +
       '<label>Nom<input data-k="nom" value="' + esc(c.nom) + '"></label><label>Téléphone<input data-k="tel" inputmode="tel" value="' + esc(c.tel) + '"></label>' +
       '<label>Code postal<input data-k="cp" inputmode="numeric" maxlength="5" value="' + v0.cp + '"></label><label>Langue<select data-k="langue">' + rcOpt(['FR', 'NL'], c.langue) + '</select></label>' +
       '<label>Véhicule<select data-k="vehicule">' + rcOpt(['Oui / Ja', 'Non / Nee'], c.vehicule) + '</select></label><label>Situation<select data-k="situation">' + rcOpt(RC_SIT, c.situation) + '</select></label>' +
@@ -1455,9 +1474,22 @@
       (id ? '<label class="ck full"><input type="checkbox" data-k="declare"' + (c.declare ? ' checked' : '') + '> Déclaré + contrats signés (crée la fiche chauffeur)</label>' : '') + '</div>' +
       '<div class="paActs"><button class="btn" id="rcAnn">Annuler</button><button class="btn blue" id="rcOk">' + (id ? 'Enregistrer' : 'Ajouter') + '</button></div>';
     $('rcModal').classList.add('on'); document.body.style.overflow = 'hidden';
+    if (id) {
+      var msgs = function(){ var L = rcFiche(id).coms || []; if (!$('rcMs')) return; $('rcMs').innerHTML = L.length ? L.map(function(m){ return '<div class="m"><small>' + esc(m.par) + ' · ' + rcDate(m.le) + '</small>' + esc(m.txt) + '</div>'; }).join('') : '<div class="hint" style="margin:0 0 8px">Aucun commentaire.</div>'; };
+      msgs();
+      $('rcPar').value = store('rcPar') || rc.qui || '';
+      $('rcPub').onclick = function(){
+        var t = $('rcTxt').value.trim(), par = $('rcPar').value, b = this;
+        if (!t) return toast('Écris d’abord un commentaire'); if (!par) return toast('Choisis qui signe');
+        store('rcPar', par); b.disabled = true; b.textContent = 'Publication…';
+        recrutCall({ id: id, par: par, txt: t }, RC_COM).then(function(d){ var x = rcFiche(id); x.coms = (x.coms || []).filter(function(m){ return m.id !== d.com.id; }).concat(d.com); if (rc.ouverte === id) { $('rcTxt').value = ''; msgs(); } renderRecrut(); toast('Commentaire publié'); })
+          .catch(function(e){ toast('Pas publié : ' + e.message); }).then(function(){ b.disabled = false; b.textContent = 'Publier'; });
+      };
+      if (surCom) setTimeout(function(){ if ($('rcTxt')) $('rcTxt').focus(); }, 50);
+    }
     function lire(){ var f = {}; Array.prototype.forEach.call(document.querySelectorAll('#rcBox [data-k]'), function(e){ var k = e.dataset.k, v = e.type === 'checkbox' ? e.checked : k === 'com' ? e.value : e.value.trim(); if (v !== v0[k]) f[k] = v; }); return f; }
     function fermer(){ rc.ouverte = null; $('rcModal').classList.remove('on'); document.body.style.overflow = ''; }
-    function quitter(){ if (Object.keys(lire()).length && !confirm('Fermer sans enregistrer ?')) return; fermer(); }
+    function quitter(){ if ((Object.keys(lire()).length || ($('rcTxt') && $('rcTxt').value.trim())) && !confirm('Fermer sans enregistrer ?')) return; fermer(); }
     $('rcX').onclick = $('rcAnn').onclick = quitter;
     $('rcModal').onclick = function(e){ if (e.target === this) quitter(); };
     $('rcOk').onclick = function(){
@@ -1465,7 +1497,8 @@
       if ('nom' in f || !id) { if (!(f.nom || '').trim()) return toast('Il manque le nom'); }
       if (!id && (!f.tel || !f.cp)) return toast('Le téléphone et le code postal sont obligatoires');
       if (f.cp && !/^[1-9]\d{3,4}$/.test(f.cp)) return toast('Code postal non valide');
-      if (!Object.keys(f).length) return fermer();
+      if (!Object.keys(f).length) return quitter();
+      if ($('rcTxt') && $('rcTxt').value.trim()) return toast('Publie d’abord ton commentaire');
       if (f.declare === true && !confirm('Confirmer « Déclaré + contrats signés » pour ' + (f.nom || c.nom) + ' ? Sa fiche chauffeur sera créée automatiquement.')) return;
       // L'origine reste toujours écrite dans le commentaire, même si quelqu'un l'efface
       if (!id) f.com = 'Candidature ' + $('rcOri').value + (f.com ? ' — ' + f.com : '');
@@ -1492,14 +1525,19 @@
     z.onclick = function(e){
       var p = e.target.closest('.rcPlus'); if (p) { rc.max[p.dataset.c] = (rc.max[p.dataset.c] || (p.dataset.c === 'liste' ? 100 : 40)) + 100; return renderRecrut(); }
       if (e.target.closest('a,select')) return;
-      var k = e.target.closest('[data-id]'); if (k) rcOuvrir(k.dataset.id);
+      var k = e.target.closest('[data-id]'); if (k) rcOuvrir(k.dataset.id, !!e.target.closest('[data-com]'));
     };
     z.onchange = function(e){ var k = e.target.closest('.rcK'); if (k && e.target.tagName === 'SELECT') rcBouger(k.dataset.id, e.target.value); };
-    function vise(col){ Array.prototype.forEach.call(z.querySelectorAll('.rcC'), function(x){ x.classList.toggle('vise', x === col); }); }
-    z.ondragstart = function(e){ var k = e.target.closest && e.target.closest('.rcK'); if (!k) return; prise = k.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', prise); k.classList.add('prise'); };
-    z.ondragover = function(e){ var c = e.target.closest('.rcC'); if (!prise || !c) return; e.preventDefault(); vise(c); };
-    z.ondrop = function(e){ var c = e.target.closest('.rcC'); if (!prise || !c) return; e.preventDefault(); var i = prise; prise = null; vise(null); rcBouger(i, c.dataset.s); };
-    z.ondragend = function(){ prise = null; vise(null); var k = z.querySelector('.prise'); if (k) k.classList.remove('prise'); };
+    // Glisser : colonnes toujours visibles ; si l'écran est trop étroit, une barre des étapes apparaît en bas pendant le glisser
+    var bar = $('rcBar');
+    function cible(e){ return e.target.closest && e.target.closest('.rcC, .rcBar div'); }
+    function vise(x){ Array.prototype.forEach.call(document.querySelectorAll('#rcZone .rcC, #rcBar div'), function(y){ y.classList.toggle('vise', y === x); }); }
+    function fin(){ prise = null; vise(null); bar.classList.remove('on'); var k = z.querySelector('.prise'); if (k) k.classList.remove('prise'); }
+    z.ondragstart = function(e){ var k = e.target.closest && e.target.closest('.rcK'); if (!k) return; prise = k.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', prise);
+      setTimeout(function(){ if (!prise) return; k.classList.add('prise'); var B = z.querySelector('.rcB'); if (B && B.scrollWidth > B.clientWidth + 4) bar.classList.add('on'); }, 0); };
+    z.ondragover = bar.ondragover = function(e){ var c = cible(e); if (!prise || !c) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; vise(c); };
+    z.ondrop = bar.ondrop = function(e){ var c = cible(e); if (!prise || !c) return; e.preventDefault(); var i = prise; fin(); rcBouger(i, c.dataset.s); };
+    z.ondragend = fin;
     if (rc.L) renderRecrut();
   }
 
