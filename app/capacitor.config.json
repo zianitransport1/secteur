@@ -22,5 +22,10 @@
   "android": {
     "useLegacyBridge": true,
     "backgroundColor": "#0f172a"
+  },
+  "server": {
+    "allowNavigation": [
+      "zianitransport1.github.io"
+    ]
   }
 }

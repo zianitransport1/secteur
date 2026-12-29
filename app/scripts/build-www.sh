@@ -20,6 +20,19 @@ rm -f www/index.html.bak
 # La page admin charge Leaflet à la demande : même remplacement par les copies locales
 sed -i.bak "s#$CDN/leaflet/1.9.4/leaflet.min.css#vendor/leaflet.min.css#g; s#$CDN/leaflet/1.9.4/leaflet.min.js#vendor/leaflet.min.js#g" www/admin.html
 rm -f www/admin.html.bak
+# Admin : l'appli ouvre la page admin EN LIGNE (toujours la dernière version, sans mise à jour de l'appli).
+# Copie embarquée gardée seulement pour le mode hors connexion.
+mv www/admin.html www/admin-local.html
+cat > www/admin.html <<'HTML'
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Suivi des tournées</title></head>
+<body style="margin:0;background:#0f172a;color:#fff;font-family:system-ui;display:flex;align-items:center;justify-content:center;height:100vh">Chargement…
+<script>
+  var t = ''; try { t = localStorage.getItem('adm_t') || ''; } catch (e) {}
+  var retour = location.origin + '/index.html?sortieAdmin=1';
+  if (navigator.onLine === false) location.replace('admin-local.html' + location.hash);
+  else location.replace('https://zianitransport1.github.io/secteur/admin.html?app=1&v=' + Date.now() + (t ? '&t=' + encodeURIComponent(t) : '') + '&retour=' + encodeURIComponent(retour) + location.hash);
+</script></body></html>
+HTML
 
 # Capacitor (registerPlugin) : sans lui, les modules natifs (GPS écran verrouillé) ne sont pas accessibles depuis la page
 cp node_modules/@capacitor/core/dist/capacitor.js www/vendor/capacitor.js
