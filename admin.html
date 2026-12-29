@@ -361,11 +361,21 @@
     Array.prototype.forEach.call(document.querySelectorAll('#seg button'), function(b){ b.onclick = function(){ filtre = b.dataset.f; store('f', filtre); render(); }; });
     renderList();
     $('drivers').innerHTML = data.chauffeurs.filter(function(c){ return !/^test /i.test(c.nom); }).map(function(c){
-      return '<label class="drv"><span>' + esc(c.nom) + '</span><span class="sw"><input type="checkbox" data-id="' + c.id + '"' + (c.bonus ? ' checked' : '') + '><i></i></span></label>';
+      return '<label class="drv"><span>' + esc(c.nom) + versionAppli(c.id) + '</span><span class="sw"><input type="checkbox" data-id="' + c.id + '"' + (c.bonus ? ' checked' : '') + '><i></i></span></label>';
     }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#drivers input'), function(i){ i.onchange = function(){ setBonus(i); }; });
     renderMag();
     badge('tournees', sansCh || '');
+  }
+  // Version de l'appli du chauffeur, notée à chaque ouverture (table « Versions appli chauffeurs »)
+  function versionAppli(id){
+    if (!data.versions) return '';
+    var v = data.versions.filter(function(x){ return x.id === id; })[0], t, c = '#64748b';
+    var jour = function(d){ return isNaN(d) ? '' : d.toLocaleDateString('fr-BE', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Brussels' }); };
+    if (!v) t = 'Appli pas ouverte depuis le suivi des versions';
+    else if (!v.pf) { t = '⚠️ Ancienne version · ouverte le ' + jour(new Date(v.maj)); c = '#b45309'; }
+    else t = (v.pf === 'web' ? 'Lien web' : (v.pf === 'ios' ? 'iPhone ' : 'Android ') + (v.natif || '')) + (v.v ? ' · écrans du ' + jour(new Date(v.v * 1000)) : '') + ' · ouverte le ' + jour(new Date(v.maj));
+    return '<br><small style="color:' + c + ';font-weight:500">' + esc(t) + '</small>';
   }
   // ---- Section Magazines : tous les secteurs avec magazines à part du Seal + photo du chauffeur ----
   function renderMag(){
