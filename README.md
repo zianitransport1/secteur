@@ -65,7 +65,10 @@ Les fiches restent dans Notion : un changement dans l'admin se voit dans Notion 
 (« Candidature Facebook… », « Candidature Indeed… », sinon formulaire) et affichée en couleur en haut de chaque carte.
 Indeed : candidatures envoyées à « Recrutement — Candidatures Indeed → Notion » (webhook `candidatures-indeed-recrutement`), une personne = une fiche (référence Indeed + téléphone). Chargé à l'ouverture de l'onglet et avec ↻, jamais en boucle.
 Serveur : workflow n8n « Recrutement — tableau (admin) » (webhook `recrutement-admin`, actions `liste`, `ajouter`, `maj`).
-« Déclaré + contrats signés » crée la fiche chauffeur (automatisation Notion ; relancée par le workflow après 30 s si rien n'a été créé).
+Accès (depuis le 29/12/2026) : c'est l'étape qui décide, plus la case « Déclaré + contrats signés » (simple repère). Test ou Chauffeur actif = fiche Chauffeurs + lien perso ;
+Abandon = Statut « Inactif » dans Chauffeurs (lien et bot WhatsApp coupés, historique gardé) ; retour en Test = même lien. Workflow n8n « Recrutement → Chauffeurs (accès selon l'étape) »
+(webhooks `recrutement-declare` pour l'automatisation Notion, `recrutement-etape` pour l'admin).
+Colonne Chauffeur actif = chauffeurs libres : ceux qui ont un secteur non « Retiré » (Notion) ou donné dans le planning de la semaine sont masqués. Dans Notion : formule « Secteurs actuels » (sans le planning hebdo).
 Commentaires : fil sur chaque fiche (bouton « 💬 »), signés Sara / Yousra / Mohamed. Table n8n « Commentaires recrutement », workflow « Recrutement — commentaires (admin) »
 (webhook `recrutement-commentaire`) ; aussi écrits sur la fiche Notion si l'intégration Notion « N8n » a le droit de lire et d'insérer des commentaires.
 Étapes (depuis le 28/12/2026) : Nouveau → En attente (« À recontacter le ») / Test (« Date de test ») / Abandon, puis Chauffeur actif ou Abandon.

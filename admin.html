@@ -202,7 +202,13 @@
   .rcK .et{font-weight:700;font-size:12.5px;margin-bottom:5px}
   .rcK .li{color:var(--mut);margin-top:3px}.rcK a,.rcL a{color:var(--blue);font-weight:700;text-decoration:none}
   .rcG{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-  .rcK select{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:9px;padding:7px 8px;background:#fff;font-size:13.5px}
+  .rcK .et{margin:5px 0 0}.rcK .et.al{background:#fef3c7;border-radius:7px;padding:5px 7px;margin:6px -4px 0}
+  .rcLib{font-size:12.5px;color:var(--mut);margin:-2px 0 6px 2px}.rcLib b{color:#166534}
+  .rcBig{display:flex;gap:8px;margin-top:14px}.rcBig>*{flex:1;min-width:0;border:0;border-radius:12px;padding:12px 6px;text-align:center;font-weight:700;font-size:15px;line-height:1.35;background:var(--soft);color:var(--ink);text-decoration:none;cursor:pointer}.rcBig small{display:block;font-weight:500;font-size:12.5px;color:var(--mut)}
+  .rcBig.gros{margin-top:0}.rcBig.gros>*{padding:16px 6px;font-size:15.5px}.rcBig .x1{background:#dbeafe;color:#1d4ed8}.rcBig .x2{background:#fef3c7;color:#92400e}.rcBig .x3{background:#fee2e2;color:#b91c1c}.rcBig .x4{background:#dcfce7;color:#15803d}
+  .rcH{margin:16px 0 8px;font-size:15px}.rcEt{margin-top:12px;font-weight:700;font-size:14.5px}.rcDec{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:14.5px;font-weight:600}.rcDec input{width:20px;height:20px}
+  .rcPlu{margin-top:14px}.rcPlu summary{cursor:pointer;font-weight:700;color:var(--blue);padding:8px 0}#rcBox{max-width:620px}
+  body.vRec #wk,body.vRec #live,body.vRec #refresh{display:none}
   .rcPlus{width:100%;margin-top:8px;background:#fff}
   .t-fr{background:#dbeafe;color:#1e40af}.t-nl{background:#ffedd5;color:#9a3412}.t-oui{background:#dcfce7;color:#166534}.t-non{background:#fee2e2;color:#b91c1c}
   .rcS{font-size:12px;font-weight:800;border-radius:8px;padding:4px 8px;margin-bottom:7px;display:block}.rcS span{font-weight:600}.rcL .rcS{display:inline-block;margin:0;white-space:nowrap}
@@ -395,6 +401,7 @@
     if (!init) history.replaceState(null, '', '#' + v);
     Array.prototype.forEach.call(document.querySelectorAll('#menu button'), function(b){ b.classList.toggle('on', b.dataset.v === v); });
     document.querySelector('main').classList.toggle('large', v === 'recrutement');
+    document.body.classList.toggle('vRec', v === 'recrutement');
     Array.prototype.forEach.call(document.querySelectorAll('main .view'), function(x){ x.classList.toggle('on', x.id === 'v-' + v); });
     var on = document.querySelector('#menu button.on'); if (on && on.scrollIntoView && !init) on.scrollIntoView({ block: 'nearest', inline: 'center' });
     if (!init) window.scrollTo(0, 0);
@@ -1362,12 +1369,12 @@
   var RC_SIT = ['Sans emploi / Werkloos', 'En recherche de missions / Op zoek naar opdrachten', 'Étudiant / Student', 'Salarié à temps partiel / Deeltijds in loondienst', 'Autre / Andere'];
   var rc = { L: null, le: 0, charge: false, qui: store('rcQui') || '', vue: store('rcVue') || 'cartes', lang: '', src: '', q: '', max: {}, ouverte: null };
   function recrutHtml(){
-    return '<section class="view" id="v-recrutement"><div class="vt"><h2>🧲 Recrutement</h2><div class="hint">Tous les candidats (formulaires, Facebook, Indeed). Après l’appel : Test (jour prévu), En attente (à recontacter) ou Abandon. Touche une carte pour ouvrir la fiche.</div></div>' +
+    return '<section class="view" id="v-recrutement"><div class="vt"><h2>🧲 Recrutement</h2><div class="hint">Touche une carte pour appeler et noter le résultat, ou glisse-la dans une autre colonne.</div></div>' +
       '<div class="tools"><div class="seg" id="rcQui"><button data-v="">Tous</button><button data-v="Sara">Sara</button><button data-v="Yousra">Yousra</button></div>' +
-      '<div class="seg" id="rcVue"><button data-v="cartes">Cartes</button><button data-v="liste">Liste</button></div>' +
+      '<input id="rcQ" type="search" placeholder="Nom, téléphone, code postal, secteur"><button class="btn" id="rcFi">Filtres</button><button class="btn" id="rcRe" title="Actualiser">↻</button><button class="btn blue" id="rcAdd">+ Candidat</button></div>' +
+      '<div class="tools" id="rcFp" style="display:none"><div class="seg" id="rcVue"><button data-v="cartes">Cartes</button><button data-v="liste">Liste</button></div>' +
       '<select id="rcLang"><option value="">FR + NL</option><option>FR</option><option>NL</option></select>' +
-      '<select id="rcSrc"><option value="">Toutes les sources</option><option>Indeed</option><option>Facebook</option><option>Formulaire</option><option>WhatsApp</option><option>Bouche-à-oreille</option><option>Autre</option></select>' +
-      '<input id="rcQ" type="search" placeholder="Nom, téléphone, code postal, commentaire"><button class="btn" id="rcRe" title="Actualiser">↻</button><button class="btn blue" id="rcAdd">+ Candidat</button></div>' +
+      '<select id="rcSrc"><option value="">Toutes les sources</option><option>Indeed</option><option>Facebook</option><option>Formulaire</option><option>WhatsApp</option><option>Bouche-à-oreille</option><option>Autre</option></select></div>' +
       '<div id="rcZone"><div class="hint">Chargement…</div></div><div class="rcBar" id="rcBar">' + RC_COL.map(function(k){ return '<div data-s="' + k[0] + '">' + k[1] + '</div>'; }).join('') + '</div><div class="paModal" id="rcModal"><div class="paBox" id="rcBox"></div></div></section>';
   }
   function recrutCall(body, url){
@@ -1392,7 +1399,7 @@
     var q = rcPlat(rc.q.trim()), n = /^[\d\s+./-]{4,}$/.test(q) ? rcChif(q) : '';
     return rc.L.filter(function(c){ var s = rcSt(c);
       return (!rc.qui || s === rc.qui || !s) && (!rc.lang || c.langue === rc.lang) && (!rc.src || c.source === rc.src || (rc.src === 'Indeed' && c.indeed)) &&
-        (!q || rcPlat([c.nom, c.cp, c.com, c.exp].concat((c.coms || []).map(function(m){ return m.txt; })).join(' ')).indexOf(q) >= 0 || (n && rcChif(c.tel).indexOf(n) >= 0)); });
+        (!q || rcPlat([c.nom, c.cp, c.com, c.exp].concat(c.secteurs || [], (c.coms || []).map(function(m){ return m.txt; })).join(' ')).indexOf(q) >= 0 || (n && rcChif(c.tel).indexOf(n) >= 0)); });
   }
   function rcDate(iso){ if (!iso) return ''; if (iso.length === 10) return iso.split('-').reverse().join('/');
     return new Date(iso).toLocaleString('fr-BE', { timeZone:'Europe/Brussels', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }).replace(',', ''); }
@@ -1416,16 +1423,17 @@
     return '<div class="rcG">' + (c.langue ? '<span class="tag t-' + c.langue.toLowerCase() + '">' + c.langue + '</span>' : '') +
       (c.vehicule ? '<span class="tag ' + (/^Oui/.test(c.vehicule) ? 't-oui">🚗 Véhicule' : 't-non">Sans véhicule') + '</span>' : '') +
       (s && !rc.qui ? '<span class="tag t-' + s.toLowerCase() + '">' + s + '</span>' : '') + '</div>'; }
-  function rcTel(c){ return c.tel ? '<a href="tel:' + esc(c.tel.replace(/[^\d+]/g, '')) + '">' + esc(c.tel) + '</a> · <a href="https://wa.me/' + rcWa(c.tel) + '" target="_blank" rel="noopener">WhatsApp</a>' : 'Pas de téléphone'; }
+  function rcTelA(c){ return c.tel ? 'tel:' + esc(c.tel.replace(/[^\d+]/g, '')) : ''; }
+  function rcTel(c){ return c.tel ? '<a href="' + rcTelA(c) + '">' + esc(c.tel) + '</a> · <a href="https://wa.me/' + rcWa(c.tel) + '" target="_blank" rel="noopener">WhatsApp</a>' : 'Pas de téléphone'; }
   function rcCourt(t, n){ return t.length > n ? t.slice(0, n) + '…' : t; }
   function rcDernier(c){ var L = c.coms || [], d = L[L.length - 1]; return d ? '<div class="rcCo"><small>' + esc(d.par) + ' · ' + rcDate(d.le).slice(0, 5) + '</small>\n' + esc(rcCourt(d.txt, 140)) + '</div>' : ''; }
+  // Chauffeur actif avec au moins un secteur cette semaine : masqué du tableau (la colonne = les chauffeurs libres)
+  function rcPlace(c){ return c.statut === 'Chauffeur actif' && (c.secteurs || []).length > 0; }
   function rcCarte(c){
-    var e = rcEtape(c);
-    return '<div class="rcK' + (c.envoi ? ' envoi' : '') + '" draggable="true" data-id="' + c.id + '">' + rcSource(c) + '<b>' + esc(c.nom || 'Sans nom') + '</b>' + (e ? '<div class="et">' + esc(e) + '</div>' : '') +
-      '<div class="li">' + rcTel(c) + '</div><div class="li">📍 ' + (c.cp || '—') + ' · ' + ago(c.cree) + '</div>' + rcTags(c) +
-      (c.dispo ? '<div class="li">' + esc(c.dispo.split(' · ')[0]) + '</div>' : '') + (c.situation ? '<div class="li">' + esc(c.situation.split(' / ')[0]) + '</div>' : '') +
-      rcDernier(c) + '<button class="rcCoB" data-com="1">💬 ' + ((c.coms || []).length ? 'Commentaires (' + c.coms.length + ')' : 'Laisser un commentaire') + '</button>' +
-      '<select aria-label="Étape">' + RC_COL.map(function(k){ return '<option value="' + k[0] + '"' + (k[0] === c.statut ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select></div>';
+    var e = rcEtape(c), n = (c.coms || []).length;
+    return '<div class="rcK' + (c.envoi ? ' envoi' : '') + '" draggable="true" data-id="' + c.id + '">' + rcSource(c) + '<b>' + esc(c.nom || 'Sans nom') + '</b>' +
+      '<div class="li" style="margin:0">' + (c.tel ? '<a href="' + rcTelA(c) + '">' + esc(c.tel) + '</a>' : 'Pas de téléphone') + '</div><div class="li">📍 ' + (c.cp || '—') + (c.statut === 'Chauffeur actif' ? '' : ' · ' + ago(c.cree)) + '</div>' +
+      (rcPlace(c) ? '<div class="et">🚚 ' + esc(c.secteurs.join(', ')) + '</div>' : '') + (e ? '<div class="et' + (e.indexOf('🔔') === 0 ? ' al' : '') + '">' + esc(e) + '</div>' : '') + rcDernier(c) + (n > 1 ? '<div class="li">💬 ' + n + ' commentaires</div>' : '') + '</div>';
   }
   function renderRecrut(){
     if (!rc.L || !$('rcZone')) return;
@@ -1434,37 +1442,40 @@
     if (old) Array.prototype.forEach.call(old.querySelectorAll('.rcC'), function(c){ var d = c.querySelector('.rcD'); if (d) sy[c.dataset.s] = d.scrollTop; });
     if (rc.vue === 'liste') {
       var m = rc.max.liste || 100;
-      z.innerHTML = '<div class="hint" style="margin:0 0 8px">' + L.length + ' candidat' + (L.length > 1 ? 's' : '') + '</div><div class="rcL"><table><thead><tr><th>Origine</th><th>Nom</th><th>Étape</th><th>Code postal</th><th>Téléphone</th><th>Commentaires</th><th>À recontacter</th><th>Jour de test</th><th>Candidature</th><th>Infos</th><th>Contrats</th></tr></thead><tbody>' +
-        L.slice(0, m).map(function(c){ return '<tr data-id="' + c.id + '"><td>' + rcSource(c) + '</td><td><b>' + esc(c.nom || 'Sans nom') + '</b></td><td>' + esc(c.statut || 'Nouveau') + '</td><td>' + (c.cp || '—') + '</td><td>' + rcTel(c) + '</td><td>' + rcDernier(c) + esc(rcCourt(c.com, 140)) + '</td><td>' + rcDate(c.rappel) + '</td><td>' + rcDate(c.test) + '</td><td>' + rcDate(c.cree).slice(0, 10) + '</td><td>' + rcTags(c) + '</td><td>' + (c.declare ? '✅' : '') + '</td></tr>'; }).join('') +
+      z.innerHTML = '<div class="hint" style="margin:0 0 8px">' + L.length + ' candidat' + (L.length > 1 ? 's' : '') + '</div><div class="rcL"><table><thead><tr><th>Origine</th><th>Nom</th><th>Étape</th><th>Code postal</th><th>Téléphone</th><th>Commentaires</th><th>À recontacter</th><th>Jour de test</th><th>Candidature</th><th>Infos</th><th>Secteurs</th><th>Contrats</th></tr></thead><tbody>' +
+        L.slice(0, m).map(function(c){ return '<tr data-id="' + c.id + '"><td>' + rcSource(c) + '</td><td><b>' + esc(c.nom || 'Sans nom') + '</b></td><td>' + esc(c.statut || 'Nouveau') + '</td><td>' + (c.cp || '—') + '</td><td>' + rcTel(c) + '</td><td>' + rcDernier(c) + esc(rcCourt(c.com, 140)) + '</td><td>' + rcDate(c.rappel) + '</td><td>' + rcDate(c.test) + '</td><td>' + rcDate(c.cree).slice(0, 10) + '</td><td>' + rcTags(c) + '</td><td>' + esc((c.secteurs || []).join(', ')) + '</td><td>' + (c.declare ? '✅' : '') + '</td></tr>'; }).join('') +
         '</tbody></table></div>' + (L.length > m ? '<button class="btn rcPlus" data-c="liste">Afficher plus (' + (L.length - m) + ')</button>' : '');
     } else {
-      // Comme dans Notion : une fois « Déclaré + contrats signés » coché, la carte quitte le tableau (elle reste dans Liste)
+      // Chauffeur actif = chauffeurs libres. Ceux qui ont un secteur sont masqués (visibles avec « Voir » ou en cherchant)
       z.innerHTML = '<div class="rcB">' + RC_COL.map(function(k){
-        var C = L.filter(function(c){ return !c.declare && c.statut === k[0]; }), m = rc.max[k[0]] || 40;
+        var C = L.filter(function(c){ return c.statut === k[0]; }), pris = k[0] === 'Chauffeur actif' ? C.filter(rcPlace) : [], m = rc.max[k[0]] || 40;
+        if (pris.length && !rc.voirPl && !rc.q.trim()) C = C.filter(function(c){ return !rcPlace(c); });
         // Nouveau : dernière candidature d'abord. Les autres colonnes : dernière carte déplacée ou modifiée d'abord
         // En attente et Test : la date la plus proche d'abord (sans date = tout en haut, à compléter)
         if (k[0] === 'En attente' || k[0] === 'Test') { var dk = k[0] === 'Test' ? 'test' : 'rappel'; C.sort(function(a, b){ return a[dk] < b[dk] ? -1 : a[dk] > b[dk] ? 1 : 0; }); }
         else if (k[0]) C.sort(function(a, b){ return a.maj < b.maj ? 1 : a.maj > b.maj ? -1 : 0; });
         // Abandon reste replié : on y glisse une carte, elle n'est plus affichée (« Voir » l'ouvre le temps d'une vérification)
         if (k[0] === 'Abandon' && !rc.voirAb) return '<div class="rcC plie" data-s="Abandon"><h3><span class="tag ' + k[2] + '">Abandon</span><em>' + C.length + '</em></h3><div class="rcPl">🗑️<br>Glisse ici</div><button class="rcCoB" data-ab="1">Voir</button></div>';
-        return '<div class="rcC" data-s="' + k[0] + '"><h3><span class="tag ' + k[2] + '">' + k[1] + '</span><em>' + C.length + '</em>' + (k[0] === 'Abandon' ? '<button class="rcCoB" data-ab="1" style="padding:0;margin-left:auto">Replier</button>' : '') + '</h3><div class="rcD">' + (C.length ? '' : '<div class="hint" style="margin:8px 4px">Aucune carte</div>') + C.slice(0, m).map(rcCarte).join('') +
+        return '<div class="rcC" data-s="' + k[0] + '"><h3><span class="tag ' + k[2] + '">' + k[1] + '</span><em>' + C.length + '</em>' + (k[0] === 'Abandon' ? '<button class="rcCoB" data-ab="1" style="padding:0;margin-left:auto">Replier</button>' : '') + '</h3>' + (k[0] === 'Chauffeur actif' ? '<div class="rcLib">' + (rc.q.trim() ? 'Avec et sans secteur' : '<b>' + (rc.voirPl ? C.length - pris.length : C.length) + ' libre' + (C.length > 1 ? 's' : '') + '</b>' + (pris.length ? ' · ' + pris.length + ' avec secteur <button class="rcCoB" data-pl="1" style="padding:0">' + (rc.voirPl ? 'Masquer' : 'Voir') + '</button>' : '')) + '</div>' : '') + '<div class="rcD">' + (C.length ? '' : '<div class="hint" style="margin:8px 4px">Aucune carte</div>') + C.slice(0, m).map(rcCarte).join('') +
           (C.length > m ? '<button class="btn rcPlus" data-c="' + k[0] + '">Afficher plus (' + (C.length - m) + ')</button>' : '') + '</div></div>'; }).join('') + '</div>';
       z.querySelector('.rcB').scrollLeft = sx;
       Array.prototype.forEach.call(z.querySelectorAll('.rcC'), function(c){ var d = c.querySelector('.rcD'); if (d && sy[c.dataset.s]) d.scrollTop = sy[c.dataset.s]; });
       if (rc.flash) { var fl = z.querySelector('.rcK[data-id="' + rc.flash + '"]'); if (fl) { fl.closest('.rcD').scrollTop = Math.max(0, fl.offsetTop - fl.closest('.rcD').offsetTop - 8); fl.classList.add('flash'); } }
     }
-    badge('recrutement', rc.L.filter(function(c){ return !c.declare && (!rc.qui || rcSt(c) === rc.qui) && /^🔔/.test(rcEtape(c)); }).length + rc.L.filter(function(c){ return !c.statut && !c.declare && (!rc.qui || rcSt(c) === rc.qui) && Date.now() - Date.parse(c.cree) < 864e5; }).length);
+    var nf = (rc.lang ? 1 : 0) + (rc.src ? 1 : 0) + (rc.vue === 'liste' ? 1 : 0); $('rcFi').textContent = 'Filtres' + (nf ? ' (' + nf + ')' : ''); $('rcFi').classList.toggle('blue', nf > 0);
+    badge('recrutement', rc.L.filter(function(c){ return (!rc.qui || rcSt(c) === rc.qui) && (/^🔔/.test(rcEtape(c)) || (!c.statut && Date.now() - Date.parse(c.cree) < 864e5)); }).length);
   }
   function rcFiche(id){ return (rc.L || []).filter(function(c){ return c.id === id; })[0]; }
-  function rcRemplacer(n){ rc.L = rc.L.map(function(c){ if (c.id !== n.id) return c; n.coms = c.coms; return n; }); }
+  function rcRemplacer(n){ rc.L = rc.L.map(function(c){ if (c.id !== n.id) return c; ['coms', 'lien', 'acces', 'secteurs'].forEach(function(k){ if (n[k] === undefined) n[k] = c[k]; }); return n; }); }
   // En attente demande quand rappeler, Test demande le jour : petite fenêtre avant d'enregistrer
-  function rcBouger(id, statut){
-    var c = rcFiche(id); if (!c || c.statut === statut || c.envoi) return;
+  function rcBouger(id, statut, memeEtape){
+    var c = rcFiche(id); if (!c || (c.statut === statut && !memeEtape) || c.envoi) return;
+    if (statut === 'Abandon' && c.lie && !confirm('Abandon pour ' + (c.nom || 'ce chauffeur') + ' ?\n\nSon lien perso et le bot WhatsApp sont coupés tout de suite. Son historique est gardé.' + ((c.secteurs || []).length ? '\n\n⚠️ Il a encore ' + (c.secteurs.length > 1 ? 'des secteurs' : 'un secteur') + ' à redonner dans Tournées : ' + c.secteurs.join(', ') : ''))) return;
     if (statut !== 'En attente' && statut !== 'Test') return rcPoser(id, { statut: statut });
     var att = statut === 'En attente', k = att ? 'rappel' : 'test', jour = function(n){ var d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
     var fut = c[k] && Date.parse(c[k]) > Date.now() ? (att ? c[k].slice(0, 10) : rcLocal(c[k])) : '';
     $('rcBox').innerHTML = '<div class="paHead"><div><h3>' + esc(c.nom || 'Sans nom') + ' → ' + statut + '</h3><small>' + (att ? 'Quand faut-il le recontacter ?' : 'Quel jour fait-il son test ?') + '</small></div><button class="btn" id="rcX">✕</button></div>' +
-      (att ? '<div class="rcVite">' + [['Demain', 1], ['3 jours', 3], ['1 semaine', 7], ['2 semaines', 14], ['1 mois', 30]].map(function(x){ return '<button class="btn" data-j="' + jour(x[1]) + '">' + x[0] + '</button>'; }).join('') + '</div>' : '') +
+      (att ? '<div class="rcVite">' + [['Demain', 1], ['3 jours', 3], ['1 semaine', 7], ['2 semaines', 14], ['1 mois', 30]].map(function(x){ return '<button class="btn" data-j="' + jour(x[1]) + '">' + x[0] + '</button>'; }).join('') + '</div>' : '<div class="rcVite">' + [['Demain', 1], ['Après-demain', 2], ['3 jours', 3], ['1 semaine', 7]].map(function(x){ return '<button class="btn" data-h="' + jour(x[1]) + '">' + x[0] + '</button>'; }).join('') + '</div>') +
       '<div class="rcF"><label class="full">' + (att ? 'À recontacter le' : 'Jour de test') + '<input id="rcD" type="' + (att ? 'date' : 'datetime-local') + '" value="' + fut + '"></label></div>' +
       '<div class="paActs"><button class="btn" id="rcSans">Sans date</button><button class="btn blue" id="rcOkD">Enregistrer</button></div>';
     $('rcModal').classList.add('on'); document.body.style.overflow = 'hidden';
@@ -1472,24 +1483,36 @@
     function annuler(){ fermer(); renderRecrut(); }
     $('rcX').onclick = annuler; $('rcModal').onclick = function(e){ if (e.target === this) annuler(); };
     $('rcBox').querySelectorAll('[data-j]').forEach(function(b){ b.onclick = function(){ var f = { statut: statut }; f[k] = b.dataset.j; fermer(); rcPoser(id, f); }; });
+    $('rcBox').querySelectorAll('[data-h]').forEach(function(b){ b.onclick = function(){ $('rcD').value = b.dataset.h + 'T' + (($('rcD').value || '').slice(11) || '09:00'); }; });
     $('rcSans').onclick = function(){ var f = { statut: statut }; if (c[k] && !fut) f[k] = ''; fermer(); rcPoser(id, f); };
     $('rcOkD').onclick = function(){ var v = $('rcD').value; if (!v) return toast('Choisis une date, ou « Sans date »'); var f = { statut: statut }; f[k] = v; fermer(); rcPoser(id, f); };
   }
   function rcPoser(id, f){
     var c = rcFiche(id), statut = f.statut; if (!c || c.envoi) return;
     var av = c.statut, avm = c.maj, avr = c.rappel, avt = c.test; c.statut = statut; if ('rappel' in f) c.rappel = f.rappel; if ('test' in f) c.test = f.test; c.maj = new Date().toISOString(); c.envoi = true; rc.flash = id; renderRecrut();
-    recrutCall({ a:'maj', id: id, f: f }).then(function(d){ rcRemplacer(d.candidat); toast((d.candidat.nom || 'Candidat') + ' → ' + (statut || 'Nouveau')); })
+    recrutCall({ a:'maj', id: id, f: f }).then(function(d){ var avant = c.lien; rcRemplacer(d.candidat); var n = d.candidat; toast(n.accesErreur ? '⚠️ ' + (n.nom || 'Candidat') + ' → ' + statut + ', mais ses accès ne sont pas à jour : ouvre sa fiche et réessaie' : (n.nom || 'Candidat') + ' → ' + (statut || 'Nouveau') + (statut === 'Test' && n.lien && !avant ? ' · lien perso créé' : statut === 'Abandon' && n.acces === 'Inactif' ? ' · accès coupés' : '')); })
       .catch(function(e){ c.statut = av; c.maj = avm; c.rappel = avr; c.test = avt; c.envoi = false; toast('Pas enregistré : ' + e.message); }).then(function(){ renderRecrut(); setTimeout(function(){ if (rc.flash === id) rc.flash = null; }, 2500); });
   }
   function rcOpt(L, v, vide){ return '<option value="">' + (vide || '—') + '</option>' + L.map(function(o){ return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
-  function rcOuvrir(id, surCom){
+  function rcOuvrir(id){
     var c = id ? rcFiche(id) : { nom:'', tel:'', cp:'', statut:'', st: rc.qui, langue:'', vehicule:'', situation:'', dispo:'', com:'', exp:'', rappel:'', test:'', declare:false }; if (!c) return;
     rc.ouverte = id || 'nouveau';
-    var v0 = { nom: c.nom, tel: c.tel, cp: c.cp ? String(c.cp) : '', statut: c.statut, st: c.st, langue: c.langue, vehicule: c.vehicule, situation: c.situation, dispo: c.dispo, com: c.com, exp: c.exp, rappel: c.rappel.slice(0, 10), test: rcLocal(c.test), declare: c.declare };
-    $('rcBox').innerHTML = '<div class="paHead"><div><h3>' + (id ? esc(c.nom || 'Sans nom') : 'Nouveau candidat') + '</h3><small>' + (id ? 'Vient de : ' + c.source + ' · candidature du ' + rcDate(c.cree) + (c.lie ? ' · fiche chauffeur créée' : '') : 'La fiche arrive aussi dans Notion.') + '</small></div><button class="btn" id="rcX">✕</button></div>' +
-      (id && c.tel ? '<div class="rcK" style="box-shadow:none;padding:6px 0;margin:0;cursor:default">' + rcTel(c) + '</div>' : '') +
-      (id ? '<div class="rcFil"><h4>💬 Commentaires</h4><div id="rcMs"></div><textarea id="rcTxt" placeholder="Écrire un commentaire (ex. appelé 2 fois, ne répond pas)"></textarea>' +
-        '<div class="b"><label>Signé <select id="rcPar"><option value="">Choisir…</option><option>Sara</option><option>Yousra</option><option>Mohamed</option></select></label><button class="btn blue" id="rcPub">Publier</button></div></div>' : '') +
+    var v0 = { nom: c.nom, tel: c.tel, cp: c.cp ? String(c.cp) : '', statut: c.statut, st: c.st, langue: c.langue, vehicule: c.vehicule, situation: c.situation, dispo: c.dispo, com: c.com, exp: c.exp, rappel: c.rappel.slice(0, 10), test: rcLocal(c.test) };
+    // Gros boutons selon l'étape : [étape, texte, couleur]
+    var CHOIX = { '': [['Test', '🧪<br>Planifier un test', 'x1'], ['En attente', '⏳<br>À recontacter', 'x2'], ['Abandon', '❌<br>Abandon', 'x3']],
+      'En attente': [['Test', '🧪<br>Planifier un test', 'x1'], ['En attente', '⏳<br>Changer la date', 'x2'], ['Abandon', '❌<br>Abandon', 'x3']],
+      Test: [['Chauffeur actif', '✅<br>Chauffeur actif', 'x4'], ['Test', '📅<br>Changer la date', 'x1'], ['Abandon', '❌<br>Abandon', 'x3']],
+      'Chauffeur actif': [['Abandon', '❌ Abandon', 'x3']], Abandon: [['Test', '🧪<br>Reprendre en test', 'x1'], ['En attente', '⏳<br>À recontacter', 'x2']] };
+    var ouvert = c.statut === 'Test' || c.statut === 'Chauffeur actif', etape = id ? rcEtape(c) : '';
+    $('rcBox').innerHTML = '<div class="paHead"><div><h3>' + (id ? esc(c.nom || 'Sans nom') : 'Nouveau candidat') + '</h3><small>' + (id ? esc(c.source) + (c.indeed ? ' + Indeed' : '') + ' · 📍 ' + (c.cp || '—') + (c.langue ? ' · ' + c.langue : '') + (c.vehicule ? (/^Oui/.test(c.vehicule) ? ' · 🚗 véhicule' : ' · sans véhicule') : '') + ' · ' + esc(c.statut || 'Nouveau') : 'La fiche arrive aussi dans Notion.') + '</small></div><button class="btn" id="rcX">✕</button></div>' +
+      (id ? (c.tel ? '<div class="rcBig"><a href="' + rcTelA(c) + '">📞 Appeler<small>' + esc(c.tel) + '</small></a><a href="https://wa.me/' + rcWa(c.tel) + '" target="_blank" rel="noopener">💬 WhatsApp<small>Écrire un message</small></a></div>' : '<div class="hint" style="margin-top:12px">Pas de téléphone : ajoute-le dans « Voir plus ».</div>') +
+        (etape ? '<div class="rcEt">' + esc(etape) + '</div>' : '') + (c.statut === 'Chauffeur actif' ? '<div class="rcEt">' + (rcPlace(c) ? '🚚 ' + esc(c.secteurs.join(', ')) : '🟢 Libre : aucun secteur cette semaine') + '</div>' : '') +
+        '<h4 class="rcH">' + (c.statut === 'Test' ? 'Résultat du test ?' : c.statut === 'Chauffeur actif' ? 'Il arrête ?' : c.statut === 'Abandon' ? 'Il revient ?' : 'Résultat de l’appel ?') + '</h4><div class="rcBig gros">' + CHOIX[c.statut].map(function(x){ return '<button class="' + x[2] + '" data-vers="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+        (ouvert ? '<div class="rcFil"><h4>🔗 Son lien perso</h4>' + (c.lien && c.acces === 'Actif' ? '<div class="rcVite" style="margin:0"><button class="btn" id="rcCop" style="background:#fff">Copier</button><a class="btn" style="background:#fff;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/' + rcWa(c.tel) + '?text=' + encodeURIComponent((c.langue === 'NL' ? 'Hallo, hier is je persoonlijke link van Ziani Transport: ' : 'Bonjour, voici ton lien perso Ziani Transport : ') + c.lien) + '">Envoyer sur WhatsApp</a></div>' : '<div class="hint" style="margin:0 0 8px">Pas encore prêt.</div><button class="btn" id="rcRep" style="background:#fff">Créer maintenant</button>') +
+          '<label class="rcDec"><input type="checkbox" id="rcDec"' + (c.declare ? ' checked' : '') + '> Déclaré + contrats signés</label></div>' : c.lie && c.acces === 'Inactif' ? '<div class="rcEt">🔒 Accès coupés</div>' : '') +
+        '<div class="rcFil"><h4>💬 Commentaires</h4><div id="rcMs"></div><textarea id="rcTxt" placeholder="Écrire un commentaire (ex. appelé 2 fois, ne répond pas)"></textarea>' +
+        '<div class="b"><label>Signé <select id="rcPar"><option value="">Choisir…</option><option>Sara</option><option>Yousra</option><option>Mohamed</option></select></label><button class="btn blue" id="rcPub">Publier</button></div></div>' +
+        '<details class="rcPlu"><summary>Voir plus et modifier</summary><div class="hint" style="margin:8px 0 0">Candidature du ' + rcDate(c.cree) + '</div>' : '') +
       '<div class="rcF">' + (id ? '' : '<label class="full">D’où vient-il ?<select id="rcOri"><option>Autre</option><option>WhatsApp</option><option>Bouche-à-oreille</option><option>Facebook</option><option>Indeed</option></select></label>') + '<label>Étape<select data-k="statut">' + rcOpt(RC_COL.slice(1).map(function(k){ return k[0]; }), c.statut, 'Nouveau') + '</select></label><label>Sous-traitant<select data-k="st">' + rcOpt(['Sara', 'Yousra'], c.st, 'Selon le code postal') + '</select></label>' +
       '<label>À recontacter le<input type="date" data-k="rappel" value="' + v0.rappel + '"></label><label>Jour de test<input type="datetime-local" data-k="test" value="' + v0.test + '"></label>' +
       '<label class="full">Infos de la candidature<textarea data-k="com">' + esc(c.com) + '</textarea></label><label class="full">Expérience livraison<input data-k="exp" value="' + esc(c.exp) + '"></label>' +
@@ -1497,23 +1520,39 @@
       '<label>Code postal<input data-k="cp" inputmode="numeric" maxlength="5" value="' + v0.cp + '"></label><label>Langue<select data-k="langue">' + rcOpt(['FR', 'NL'], c.langue) + '</select></label>' +
       '<label>Véhicule<select data-k="vehicule">' + rcOpt(['Oui / Ja', 'Non / Nee'], c.vehicule) + '</select></label><label>Situation<select data-k="situation">' + rcOpt(RC_SIT, c.situation) + '</select></label>' +
       '<label class="full">Disponibilités<select data-k="dispo">' + rcOpt(RC_DISPO, c.dispo) + '</select></label>' +
-      (id ? '<label class="ck full"><input type="checkbox" data-k="declare"' + (c.declare ? ' checked' : '') + '> Déclaré + contrats signés (crée la fiche chauffeur)</label>' : '') + '</div>' +
-      '<div class="paActs"><button class="btn" id="rcAnn">Annuler</button><button class="btn blue" id="rcOk">' + (id ? 'Enregistrer' : 'Ajouter') + '</button></div>';
-    $('rcModal').classList.add('on'); document.body.style.overflow = 'hidden';
+      '</div>' +
+      '<div class="paActs"><button class="btn" id="rcAnn">Annuler</button><button class="btn blue" id="rcOk">' + (id ? 'Enregistrer' : 'Ajouter') + '</button></div>' + (id ? '</details>' : '');
+    $('rcModal').classList.add('on'); $('rcModal').scrollTop = 0; document.body.style.overflow = 'hidden';
     if (id) {
       var msgs = function(){ var L = rcFiche(id).coms || []; if (!$('rcMs')) return; $('rcMs').innerHTML = L.length ? L.map(function(m){ return '<div class="m"><small>' + esc(m.par) + ' · ' + rcDate(m.le) + '</small>' + esc(m.txt) + '</div>'; }).join('') : '<div class="hint" style="margin:0 0 8px">Aucun commentaire.</div>'; };
       msgs();
       $('rcPar').value = store('rcPar') || rc.qui || '';
-      $('rcPub').onclick = function(){
-        var t = $('rcTxt').value.trim(), par = $('rcPar').value, b = this;
-        if (!t) return toast('Écris d’abord un commentaire'); if (!par) return toast('Choisis qui signe');
+      var publier = function(){
+        var t = $('rcTxt').value.trim(), par = $('rcPar').value, b = $('rcPub');
+        if (!t) { toast('Écris d’abord un commentaire'); return Promise.resolve(false); } if (!par) { toast('Choisis qui signe le commentaire'); return Promise.resolve(false); }
         store('rcPar', par); b.disabled = true; b.textContent = 'Publication…';
-        recrutCall({ id: id, par: par, txt: t }, RC_COM).then(function(d){ var x = rcFiche(id); x.coms = (x.coms || []).filter(function(m){ return m.id !== d.com.id; }).concat(d.com); if (rc.ouverte === id) { $('rcTxt').value = ''; msgs(); } renderRecrut(); toast('Commentaire publié'); })
-          .catch(function(e){ toast('Pas publié : ' + e.message); }).then(function(){ b.disabled = false; b.textContent = 'Publier'; });
+        return recrutCall({ id: id, par: par, txt: t }, RC_COM).then(function(d){ var x = rcFiche(id); x.coms = (x.coms || []).filter(function(m){ return m.id !== d.com.id; }).concat(d.com); if (rc.ouverte === id) { $('rcTxt').value = ''; msgs(); } renderRecrut(); toast('Commentaire publié'); return true; })
+          .catch(function(e){ toast('Pas publié : ' + e.message); return false; }).then(function(ok){ b.disabled = false; b.textContent = 'Publier'; return ok; });
       };
-      if (surCom) setTimeout(function(){ if ($('rcTxt')) $('rcTxt').focus(); }, 50);
+      $('rcPub').onclick = publier;
+      // Un gros bouton publie d'abord le commentaire en cours d'écriture, puis change l'étape
+      $('rcBox').querySelectorAll('[data-vers]').forEach(function(b){ b.onclick = function(){
+        if (Object.keys(lire()).length) return toast('Enregistre d’abord tes modifications dans « Voir plus »');
+        var va = function(){ fermer(); rcBouger(id, b.dataset.vers, true); };
+        if (!$('rcTxt').value.trim()) return va();
+        b.disabled = true; publier().then(function(ok){ b.disabled = false; if (ok && rc.ouverte === id) va(); });
+      }; });
+      if ($('rcCop')) $('rcCop').onclick = function(){ var b = this; (navigator.clipboard ? navigator.clipboard.writeText(c.lien) : Promise.reject()).then(function(){ b.textContent = 'Copié ✓'; }).catch(function(){ prompt('Copie ce lien :', c.lien); }); };
+      if ($('rcRep')) $('rcRep').onclick = function(){ fermer(); rcPoser(id, { statut: c.statut }); };
+      // Simple repère : ne déclenche plus rien
+      if ($('rcDec')) $('rcDec').onchange = function(){ var e = this, v = e.checked; e.disabled = true;
+        recrutCall({ a:'maj', id: id, f: { declare: v } }).then(function(d){ rcRemplacer(d.candidat); renderRecrut(); toast(v ? 'Déclaré + contrats signés ✓' : 'Case décochée'); }).catch(function(x){ e.checked = !v; toast('Pas enregistré : ' + x.message); }).then(function(){ e.disabled = false; }); };
     }
-    function lire(){ var f = {}; Array.prototype.forEach.call(document.querySelectorAll('#rcBox [data-k]'), function(e){ var k = e.dataset.k, v = e.type === 'checkbox' ? e.checked : k === 'com' ? e.value : e.value.trim(); if (v !== v0[k]) f[k] = v; }); return f; }
+    // Valeurs de départ relues dans la fiche affichée : seul ce qui est vraiment changé est envoyé
+    function valeur(e){ return e.dataset.k === 'com' ? e.value : e.value.trim(); }
+    function champs(g){ Array.prototype.forEach.call(document.querySelectorAll('#rcBox [data-k]'), g); }
+    champs(function(e){ v0[e.dataset.k] = valeur(e); });
+    function lire(){ var f = {}; champs(function(e){ var v = valeur(e); if (v !== v0[e.dataset.k]) f[e.dataset.k] = v; }); return f; }
     function fermer(){ rc.ouverte = null; $('rcModal').classList.remove('on'); document.body.style.overflow = ''; }
     function quitter(){ if ((Object.keys(lire()).length || ($('rcTxt') && $('rcTxt').value.trim())) && !confirm('Fermer sans enregistrer ?')) return; fermer(); }
     $('rcX').onclick = $('rcAnn').onclick = quitter;
@@ -1525,8 +1564,9 @@
       if (f.cp && !/^[1-9]\d{3,4}$/.test(f.cp)) return toast('Code postal non valide');
       if (!Object.keys(f).length) return quitter();
       if ($('rcTxt') && $('rcTxt').value.trim()) return toast('Publie d’abord ton commentaire');
-      if (f.declare === true && !confirm('Confirmer « Déclaré + contrats signés » pour ' + (f.nom || c.nom) + ' ? Sa fiche chauffeur sera créée automatiquement.')) return;
+      if (id && f.statut === 'Abandon' && c.lie && !confirm('Abandon : son lien perso et le bot WhatsApp sont coupés tout de suite. Continuer ?')) return;
       // L'origine reste toujours écrite dans le commentaire, même si quelqu'un l'efface
+      if (!id && v0.st && !('st' in f)) f.st = v0.st;
       if (!id) f.com = 'Candidature ' + $('rcOri').value + (f.com ? ' — ' + f.com : '');
       else if ('com' in f && c.source !== 'Formulaire') {
         if (!/^Candidature /.test(f.com)) f.com = (/^Candidature [^—]*/.exec(c.com) || [''])[0].trim() + (f.com ? ' — ' + f.com : '');
@@ -1551,10 +1591,11 @@
     z.onclick = function(e){
       if (e.target.closest('[data-ab]')) { rc.voirAb = !rc.voirAb; return renderRecrut(); }
       var p = e.target.closest('.rcPlus'); if (p) { rc.max[p.dataset.c] = (rc.max[p.dataset.c] || (p.dataset.c === 'liste' ? 100 : 40)) + 100; return renderRecrut(); }
-      if (e.target.closest('a,select')) return;
-      var k = e.target.closest('[data-id]'); if (k) rcOuvrir(k.dataset.id, !!e.target.closest('[data-com]'));
+      if (e.target.closest('[data-pl]')) { rc.voirPl = !rc.voirPl; return renderRecrut(); }
+      if (e.target.closest('a')) return;
+      var k = e.target.closest('[data-id]'); if (k) rcOuvrir(k.dataset.id);
     };
-    z.onchange = function(e){ var k = e.target.closest('.rcK'); if (k && e.target.tagName === 'SELECT') rcBouger(k.dataset.id, e.target.value); };
+    $('rcFi').onclick = function(){ var f = $('rcFp'); f.style.display = f.style.display === 'none' ? '' : 'none'; };
     // Glisser : colonnes toujours visibles ; si l'écran est trop étroit, une barre des étapes apparaît en bas pendant le glisser
     var bar = $('rcBar');
     function cible(e){ return e.target.closest && e.target.closest('.rcC, .rcBar div'); }
