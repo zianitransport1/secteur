@@ -490,7 +490,8 @@
   function renderTutos(){
     if (!tutos || !$('tuList')) return;
     var sel = $('tuCh'), v = sel.value;
-    sel.innerHTML = '<option value="">Choisir un chauffeur…</option>' + (tutos.chauffeurs || []).map(function(c){
+    // Le serveur ne donne que les chauffeurs dont la carte Recrutement est dans Test
+    sel.innerHTML = '<option value="">' + ((tutos.chauffeurs || []).length ? 'Choisir un chauffeur en Test…' : 'Aucun chauffeur en Test') + '</option>' + (tutos.chauffeurs || []).map(function(c){
       return '<option value="' + c.id + '">' + esc(c.nom) + ' (' + c.langue + ')</option>'; }).join('');
     sel.value = v;
     var L = tutos.suivis || [];
