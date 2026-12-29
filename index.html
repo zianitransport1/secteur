@@ -1533,6 +1533,7 @@
       });
   }
 
+  try { if (/[?&]sortieAdmin=1/.test(location.search)) { localStorage.removeItem('mt_admin'); history.replaceState(null, '', location.pathname); } } catch (e) {}
   var modeAdmin = false; try { modeAdmin = NATIVE && localStorage.getItem('mt_admin') === '1'; } catch (e) {}
   if (!key && modeAdmin) location.href = 'admin.html';
   else if (!key && NATIVE) askKey();

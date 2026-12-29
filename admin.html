@@ -240,7 +240,10 @@
   var PAYE = 90, B10 = 95, B15 = 98;
   var $app = document.getElementById('app');
   function $(id){ return document.getElementById(id); }
-  var APPLI = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  // Dans l'appli, la page admin est chargée en ligne (toujours à jour) : ?app=1&retour=<page chauffeur de l'appli>
+  (function(){ var p = new URLSearchParams(location.search); try { if (p.get('app')) sessionStorage.setItem('adm_app', '1'); if (p.get('retour')) sessionStorage.setItem('adm_retour', p.get('retour')); } catch (e) {} })();
+  var RETOUR = ''; try { RETOUR = sessionStorage.getItem('adm_retour') || ''; } catch (e) {}
+  var APPLI = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || !!RETOUR;
   function store(k, v){ try { if (v === undefined) return localStorage.getItem('adm_' + k); if (v === null) localStorage.removeItem('adm_' + k); else localStorage.setItem('adm_' + k, v); } catch (e) { return null; } }
   var tok = new URLSearchParams(location.search).get('t') || store('t') || '';
   if (new URLSearchParams(location.search).get('t')) { store('t', tok); history.replaceState(null, '', location.pathname); }
@@ -332,7 +335,7 @@
     $('wk').value = String(w);
     $('wk').onchange = function(e){ w = +e.target.value; data = null; load(true); if (vue === 'proposition') chargerPropo(); };
     $('refresh').onclick = function(){ load(); if (vue === 'tutos') chargerTutos(); if (vue === 'plaintes') chargerPlaintes(); if (vue === 'recrutement') chargerRecrut(true); };
-    if ($('quitter')) $('quitter').onclick = function(){ try { localStorage.removeItem('mt_admin'); } catch (e) {} location.href = 'index.html'; };
+    if ($('quitter')) $('quitter').onclick = function(){ try { localStorage.removeItem('mt_admin'); } catch (e) {} location.href = /^(capacitor|https?):\/\/localhost\//.test(RETOUR) ? RETOUR : 'index.html'; };
     $('q').oninput = function(e){ q = e.target.value.toLowerCase(); renderList(); };
     $('st').onchange = function(e){ st = e.target.value; store('st', st); renderList(); };
     $('fch').onchange = function(e){ fch = e.target.value; store('fch', fch); renderList(); };
