@@ -208,6 +208,12 @@
   .rcBig.gros{margin-top:0}.rcBig.gros>*{padding:16px 6px;font-size:15.5px}.rcBig .x1{background:#dbeafe;color:#1d4ed8}.rcBig .x2{background:#fef3c7;color:#92400e}.rcBig .x3{background:#fee2e2;color:#b91c1c}.rcBig .x4{background:#dcfce7;color:#15803d}
   .rcH{margin:16px 0 8px;font-size:15px}.rcEt{margin-top:12px;font-weight:700;font-size:14.5px}.rcDec{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:14.5px;font-weight:600}.rcDec input{width:20px;height:20px}
   .rcPlu{margin-top:14px}.rcPlu summary{cursor:pointer;font-weight:700;color:var(--blue);padding:8px 0}#rcBox{max-width:620px}
+  .rcMap{margin-bottom:12px}.rcMc{height:340px;border-radius:14px;overflow:hidden;position:relative;z-index:0;isolation:isolate;background:#e2e8f0}
+  .rcMl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.rcMl button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 11px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}.rcMl button.non{opacity:.45;text-decoration:line-through}
+  .rcMl i,.rcPo i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;flex:none}
+  .rcPa{width:100%;height:100%;border-radius:50%;padding:4px;box-shadow:0 1px 4px rgba(15,23,42,.5);cursor:pointer}.rcPa span{display:flex;width:100%;height:100%;align-items:center;justify-content:center;background:#fff;border-radius:50%;font-size:12px;font-weight:800;color:var(--ink)}
+  .rcPo>b{font-size:14px}.rcPo button{display:flex;align-items:center;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:8px 0;text-align:left;font-size:14px;font-weight:700;cursor:pointer;color:var(--ink)}.rcPo small{display:block;font-weight:500;color:var(--mut)}
+  @media (max-width:760px){.rcMc{height:300px}}
   body.vRec #wk,body.vRec #live,body.vRec #refresh{display:none}
   .rcPlus{width:100%;margin-top:8px;background:#fff}
   .t-fr{background:#dbeafe;color:#1e40af}.t-nl{background:#ffedd5;color:#9a3412}.t-oui{background:#dcfce7;color:#166534}.t-non{background:#fee2e2;color:#b91c1c}
@@ -412,6 +418,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#menu button'), function(b){ b.classList.toggle('on', b.dataset.v === v); });
     document.querySelector('main').classList.toggle('large', v === 'recrutement');
     document.body.classList.toggle('vRec', v === 'recrutement');
+    if (v === 'recrutement' && rcm.on) setTimeout(rcmMaj, 0);
     Array.prototype.forEach.call(document.querySelectorAll('main .view'), function(x){ x.classList.toggle('on', x.id === 'v-' + v); });
     var on = document.querySelector('#menu button.on'); if (on && on.scrollIntoView && !init) on.scrollIntoView({ block: 'nearest', inline: 'center' });
     if (!init) window.scrollTo(0, 0);
@@ -1382,10 +1389,11 @@
   function recrutHtml(){
     return '<section class="view" id="v-recrutement"><div class="vt"><h2>🧲 Recrutement</h2><div class="hint">Touche une carte pour appeler et noter le résultat, ou glisse-la dans une autre colonne.</div></div>' +
       '<div class="tools"><div class="seg" id="rcQui"><button data-v="">Tous</button><button data-v="Sara">Sara</button><button data-v="Yousra">Yousra</button></div>' +
-      '<input id="rcQ" type="search" placeholder="Nom, téléphone, code postal, secteur"><button class="btn" id="rcFi">Filtres</button><button class="btn" id="rcRe" title="Actualiser">↻</button><button class="btn blue" id="rcAdd">+ Candidat</button></div>' +
+      '<input id="rcQ" type="search" placeholder="Nom, téléphone, code postal, secteur"><button class="btn" id="rcMb">🗺️ Carte</button><button class="btn" id="rcFi">Filtres</button><button class="btn" id="rcRe" title="Actualiser">↻</button><button class="btn blue" id="rcAdd">+ Candidat</button></div>' +
       '<div class="tools" id="rcFp" style="display:none"><div class="seg" id="rcVue"><button data-v="cartes">Cartes</button><button data-v="liste">Liste</button></div>' +
       '<select id="rcLang"><option value="">FR + NL</option><option>FR</option><option>NL</option></select>' +
       '<select id="rcSrc"><option value="">Toutes les sources</option><option>Indeed</option><option>Facebook</option><option>Formulaire</option><option>WhatsApp</option><option>Bouche-à-oreille</option><option>Autre</option></select></div>' +
+      '<div class="rcMap" id="rcMap" style="display:none"><div class="rcMl" id="rcMl"></div><div class="rcMc" id="rcMc"></div><div class="hint" id="rcMn" style="margin:6px 2px 0"></div></div>' +
       '<div id="rcZone"><div class="hint">Chargement…</div></div><div class="rcBar" id="rcBar">' + RC_COL.map(function(k){ return '<div data-s="' + k[0] + '">' + k[1] + '</div>'; }).join('') + '</div><div class="paModal" id="rcModal"><div class="paBox" id="rcBox"></div></div></section>';
   }
   function recrutCall(body, url){
@@ -1473,8 +1481,88 @@
       Array.prototype.forEach.call(z.querySelectorAll('.rcC'), function(c){ var d = c.querySelector('.rcD'); if (d && sy[c.dataset.s]) d.scrollTop = sy[c.dataset.s]; });
       if (rc.flash) { var fl = z.querySelector('.rcK[data-id="' + rc.flash + '"]'); if (fl) { fl.closest('.rcD').scrollTop = Math.max(0, fl.offsetTop - fl.closest('.rcD').offsetTop - 8); fl.classList.add('flash'); } }
     }
+    rcmMaj();
     var nf = (rc.lang ? 1 : 0) + (rc.src ? 1 : 0) + (rc.vue === 'liste' ? 1 : 0); $('rcFi').textContent = 'Filtres' + (nf ? ' (' + nf + ')' : ''); $('rcFi').classList.toggle('blue', nf > 0);
     badge('recrutement', rc.L.filter(function(c){ return (!rc.qui || rcSt(c) === rc.qui) && (/^🔔/.test(rcEtape(c)) || (!c.statut && Date.now() - Date.parse(c.cree) < 864e5)); }).length);
+  }
+  // ---- Mini-carte : une pastille par code postal, mêmes filtres que le tableau (rcFiltres) + étapes à toucher dans la légende ----
+  // Positions : Google Maps (Routes API, 12 codes postaux par demande), gardées 30 jours sur l'appareil. Carte chargée seulement si elle est ouverte.
+  var RCM = [['', 'Nouveau', '#64748b'], ['En attente', 'En attente', '#f59e0b'], ['Test', 'Test', '#2563eb'], ['libre', 'Chauffeur libre', '#16a34a'], ['pris', 'Avec secteur', '#0f766e'], ['Abandon', 'Abandon', '#dc2626']];
+  var rcm = { on: store('rcMap') === '1', map: null, g: null, off: { pris: 1, Abandon: 1 }, pos: null, rates: {}, vue: null, pts: [], charge: null };
+  function rcmGroupe(c){ return c.statut === 'Chauffeur actif' ? (rcPlace(c) ? 'pris' : 'libre') : c.statut; }
+  function rcmPositions(cps){
+    if (!rcm.pos) { try { rcm.pos = JSON.parse(store('rcPos') || '{}') || {}; } catch (e) { rcm.pos = {}; } Object.keys(rcm.pos).forEach(function(k){ if (Date.now() - rcm.pos[k][2] > 2592e6) delete rcm.pos[k]; }); }
+    var M = cps.filter(function(k){ return !rcm.pos[k] && !rcm.rates[k]; }), lots = [];
+    if (!M.length) return Promise.resolve();
+    while (M.length) lots.push(M.splice(0, 12));
+    function lieu(k){ return k + (String(k).length === 5 ? ', France' : ', Belgique'); }
+    return google.maps.importLibrary('routes').then(function(lib){
+      function lot(L){
+        var P = L.length > 1 ? L : [L[0], L[0]];
+        return lib.Route.computeRoutes({ origin: lieu(P[0]), destination: lieu(P[P.length - 1]), intermediates: P.slice(1, -1).map(function(k){ return { location: lieu(k) }; }), travelMode: 'DRIVING', region: 'BE', fields: ['legs'] }).then(function(res){
+          var legs = res.routes[0].legs, g = res.geocodingResults, G = [g.origin].concat(g.intermediates || [], g.destination);
+          if (legs.length !== P.length - 1 || G.length !== P.length) throw new Error('réponse incomplète');
+          P.forEach(function(k, i){ var q = i < legs.length ? legs[i].startLocation : legs[i - 1].endLocation, ok = (G[i].types || []).indexOf('postal_code') >= 0 && !G[i].partialMatch;
+            if (ok && q) rcm.pos[k] = [+(+q.lat).toFixed(5), +(+q.lng).toFixed(5), Date.now()]; else rcm.rates[k] = 1; });
+        }).catch(function(e){
+          // Un code postal inconnu peut faire échouer tout le lot : on le coupe en deux
+          if (L.length === 1) { rcm.rates[L[0]] = 1; rcm.err = e; return; }
+          var m = Math.ceil(L.length / 2); return lot(L.slice(0, m)).then(function(){ return lot(L.slice(m)); });
+        });
+      }
+      var i = 0; function suite(){ return i < lots.length ? lot(lots[i++]).then(suite) : null; }
+      return Promise.all([suite(), suite(), suite(), suite()]);
+    }).then(function(){ store('rcPos', JSON.stringify(rcm.pos)); });
+  }
+  function rcmMaj(){
+    var bt = $('rcMb'), box = $('rcMap'); if (!bt) return;
+    bt.classList.toggle('blue', rcm.on); box.style.display = rcm.on ? '' : 'none';
+    if (!rcm.on || !rc.L || vue !== 'recrutement') return;
+    var F = rcFiltres(), n = {}; F.forEach(function(c){ var g = rcmGroupe(c); n[g] = (n[g] || 0) + 1; });
+    // Comme dans le tableau : une recherche montre aussi les chauffeurs qui ont un secteur
+    function cache(g){ return rcm.off[g] && !(g === 'pris' && rc.q.trim()); }
+    $('rcMl').innerHTML = RCM.map(function(x){ return '<button data-g="' + x[0] + '" class="' + (cache(x[0]) ? 'non' : '') + '"><i style="background:' + x[2] + '"></i>' + x[1] + ' <b>' + (n[x[0]] || 0) + '</b></button>'; }).join('');
+    var V = F.filter(function(c){ return !cache(rcmGroupe(c)); });
+    if (!rcm.map) {
+      if (!rcm.charge) { $('rcMn').textContent = 'Chargement de la carte…';
+        rcm.charge = chargerLeaflet().then(function(){
+          var m = rcm.map = L.map('rcMc', { maxZoom: 16, scrollWheelZoom: false }).setView([50.75, 4.6], 8); L.gridLayer.googleMutant({ type: 'roadmap', maxZoom: 21 }).addTo(m); rcm.g = L.layerGroup().addTo(m);
+          m.on('zoomend', rcmDessine); m.on('click', function(){ m.scrollWheelZoom.enable(); }); $('rcMc').addEventListener('mouseleave', function(){ m.scrollWheelZoom.disable(); });
+          $('rcMc').addEventListener('click', function(e){ var b = e.target.closest('[data-id]'); if (b) rcOuvrir(b.dataset.id); });
+        }).catch(function(){ $('rcMn').innerHTML = 'La carte Google ne répond pas. Referme et rouvre la carte pour réessayer.'; }).then(function(){ rcm.charge = null; if (rcm.map) rcmMaj(); }); }
+      return;
+    }
+    rcm.map.invalidateSize();
+    var cps = {}, no = (rcm.no = (rcm.no || 0) + 1); V.forEach(function(c){ if (c.cp) (cps[c.cp] = cps[c.cp] || []).push(c); });
+    rcmPositions(Object.keys(cps)).catch(function(e){ rcm.err = e; }).then(function(){
+      if (no !== rcm.no) return;
+      rcm.pts = []; var perdus = V.filter(function(c){ return !c.cp || !rcm.pos[c.cp]; });
+      Object.keys(cps).forEach(function(k){ var p = rcm.pos[k]; if (p) rcm.pts.push({ cp: k, ll: [p[0], p[1]], L: cps[k] }); });
+      $('rcMn').textContent = (V.length - perdus.length) + ' personne' + (V.length - perdus.length > 1 ? 's' : '') + ' sur la carte. Touche une pastille pour voir les noms.' + (perdus.length ? ' ' + perdus.length + ' sans code postal reconnu' + (perdus.length <= 8 ? ' : ' + perdus.map(function(c){ return c.nom || 'sans nom'; }).join(', ') : '') + '.' : '');
+      var sig = [rc.qui, rc.lang, rc.src, rc.q.trim()].join('|');
+      if (sig !== rcm.vue && rcm.pts.length) { rcm.vue = sig;
+        var B = rcm.pts.filter(function(p){ return p.ll[0] > 49.4 && p.ll[0] < 51.6 && p.ll[1] > 2 && p.ll[1] < 6.6; });
+        rcm.map.fitBounds(L.latLngBounds((B.length ? B : rcm.pts).map(function(p){ return p.ll; })), { padding: [24, 24], maxZoom: 12, animate: false }); }
+      rcmDessine();
+    });
+  }
+  function rcmDessine(){
+    var m = rcm.map, z = m.getZoom(), T = [];
+    // Pastilles trop proches à l'écran = une seule, qui s'ouvre en zoomant
+    rcm.pts.slice().sort(function(a, b){ return b.L.length - a.L.length; }).forEach(function(p){ var q = m.project(p.ll, z), t = T.filter(function(t){ return Math.hypot(t.q.x - q.x, t.q.y - q.y) < 30; })[0]; if (t) t.P.push(p); else T.push({ q: q, P: [p] }); });
+    rcm.g.clearLayers();
+    T.forEach(function(t){
+      var A = [].concat.apply([], t.P.map(function(p){ return p.L; })), d = 0, seg = [], c = A.length, w = c > 99 ? 42 : c > 19 ? 36 : c > 4 ? 31 : 27;
+      RCM.forEach(function(x){ var k = A.filter(function(y){ return rcmGroupe(y) === x[0]; }).length; if (k) { seg.push(x[2] + ' ' + d + '% ' + (d += k / c * 100) + '%'); } });
+      var mk = L.marker(t.P[0].ll, { icon: L.divIcon({ className: '', iconSize: [w, w], html: '<div class="rcPa" style="background:conic-gradient(' + seg.join(',') + ')"><span>' + c + '</span></div>' }), title: t.P.map(function(p){ return p.cp; }).join(', ') });
+      mk.on('click', function(){
+        if (t.P.length > 1 && z < 15) return m.fitBounds(L.latLngBounds(t.P.map(function(p){ return p.ll; })), { padding: [50, 50], maxZoom: Math.max(z + 2, 11) });
+        var O = ['libre', 'Test', 'En attente', '', 'pris', 'Abandon'], P = A.slice().sort(function(a, b){ return O.indexOf(rcmGroupe(a)) - O.indexOf(rcmGroupe(b)); });
+        L.popup({ maxHeight: 210, minWidth: 210, offset: [0, -8] }).setLatLng(t.P[0].ll).setContent('<div class="rcPo"><b>📍 ' + t.P.map(function(p){ return p.cp; }).join(', ') + '</b>' + P.map(function(x){ var g = rcmGroupe(x), i = RCM.filter(function(y){ return y[0] === g; })[0];
+          return '<button data-id="' + x.id + '"><i style="background:' + i[2] + '"></i><span>' + esc(x.nom || 'Sans nom') + '<small>' + (g === 'pris' ? '🚚 ' + esc(x.secteurs.join(', ')) : i[1]) + '</small></span></button>'; }).join('') + '</div>').openOn(m);
+      });
+      rcm.g.addLayer(mk);
+    });
   }
   function rcFiche(id){ return (rc.L || []).filter(function(c){ return c.id === id; })[0]; }
   function rcRemplacer(n){ rc.L = rc.L.map(function(c){ if (c.id !== n.id) return c; ['coms', 'lien', 'acces', 'secteurs'].forEach(function(k){ if (n[k] === undefined) n[k] = c[k]; }); return n; }); }
@@ -1606,6 +1694,8 @@
       if (e.target.closest('a')) return;
       var k = e.target.closest('[data-id]'); if (k) rcOuvrir(k.dataset.id);
     };
+    $('rcMb').onclick = function(){ rcm.on = !rcm.on; store('rcMap', rcm.on ? '1' : '0'); rcmMaj(); };
+    $('rcMl').onclick = function(e){ var b = e.target.closest('button'); if (!b) return; if (rcm.off[b.dataset.g]) delete rcm.off[b.dataset.g]; else rcm.off[b.dataset.g] = 1; if (rcm.map) rcm.map.closePopup(); rcmMaj(); };
     $('rcFi').onclick = function(){ var f = $('rcFp'); f.style.display = f.style.display === 'none' ? '' : 'none'; };
     // Glisser : colonnes toujours visibles ; si l'écran est trop étroit, une barre des étapes apparaît en bas pendant le glisser
     var bar = $('rcBar');
