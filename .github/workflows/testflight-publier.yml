@@ -29,7 +29,7 @@ jobs:
           KID: ${{ secrets.ASC_KEY_ID }}
           ISS: ${{ secrets.ASC_ISSUER_ID }}
           P8: ${{ secrets.ASC_KEY_P8 }}
-          NOTES: "${{ inputs.notes || 'Version 1.5 - fond Google Maps, magazines à part du seal avec photo, nouveau tutoriel (règles PDA, dumping, surplus)' }}"
+          NOTES: "${{ inputs.notes || 'Version 1.6 - appli en français et en néerlandais, captures Scan2Go, mises à jour automatiques' }}"
           BUILD: ${{ inputs.build || (github.event_name == 'workflow_run' && github.event.workflow_run.run_number) || (github.event_name == 'push' && '33') || '' }}
           RETIRER: ${{ github.event_name == 'push' && '30' || '' }}
         run: |
