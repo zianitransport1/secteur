@@ -1551,8 +1551,8 @@
       if (no !== rcm.no) return;
       rcm.pts = []; var perdus = V.filter(function(c){ return !c.cp || !rcm.pos[c.cp]; });
       Object.keys(cps).forEach(function(k){ var p = rcm.pos[k]; if (p) rcm.pts.push({ cp: k, ll: [p[0], p[1]], L: cps[k] }); });
-      var sl = {}; S.forEach(function(x){ (sl[x.lieu] = sl[x.lieu] || []).push(x); }); rcm.sp = []; var sPerdus = [];
-      Object.keys(sl).forEach(function(k){ var p = rcm.pos[k]; if (p) rcm.sp.push({ cp: k, ll: [p[0], p[1]], L: sl[k] }); else sPerdus = sPerdus.concat(sl[k]); });
+      var sl = {}; S.forEach(function(x){ var k = (x.ch.length ? 'a|' : 's|') + x.lieu; (sl[k] = sl[k] || []).push(x); }); rcm.sp = []; var sPerdus = [];
+      Object.keys(sl).forEach(function(k){ var p = rcm.pos[k.slice(2)]; if (p) rcm.sp.push({ cp: k.slice(2), sans: k[0] === 's', ll: [p[0], p[1]], L: sl[k] }); else sPerdus = sPerdus.concat(sl[k]); });
       $('rcMn').textContent = (V.length - perdus.length) + ' personne' + (V.length - perdus.length > 1 ? 's' : '') + ' sur la carte. Touche une pastille pour voir les noms.' + (perdus.length ? ' ' + perdus.length + ' sans code postal reconnu' + (perdus.length <= 8 ? ' : ' + perdus.map(function(c){ return c.nom || 'sans nom'; }).join(', ') : '') + '.' : '') + (S.length ? ' Carrés 🚚 = secteurs, placés sur leur commune.' : '') + (sPerdus.length ? ' Secteurs non placés : ' + sPerdus.map(function(x){ return x.s.nom; }).join(', ') + '.' : '');
       var sig = [rc.qui, rc.lang, rc.src, rc.q.trim()].join('|');
       var tous = rcm.pts.concat(rcm.sp);
@@ -1562,11 +1562,11 @@
       rcmDessine();
     });
   }
-  // Secteurs : carrés décalés en haut à droite du point pour ne pas cacher les personnes. Rouge = au moins un secteur sans chauffeur
+  // Secteurs : carrés décalés à droite du point pour ne pas cacher les personnes. Rouge (au-dessus) = sans chauffeur, noir (en dessous) = avec
   function rcmCarres(m, z, T){
     T.forEach(function(t){
       var A = [].concat.apply([], t.P.map(function(p){ return p.L; })), sans = A.filter(function(x){ return !x.ch.length; }).length;
-      var mk = L.marker(t.P[0].ll, { zIndexOffset: sans ? 2000 : 1000, icon: L.divIcon({ className: '', iconSize: [44, 24], iconAnchor: [-6, 26], html: '<div class="rcCa' + (sans ? ' sans' : '') + '">🚚 ' + A.length + '</div>' }), title: t.P.map(function(p){ return p.cp; }).join(', ') });
+      var mk = L.marker(t.P[0].ll, { zIndexOffset: sans ? 2000 : 1000, icon: L.divIcon({ className: '', iconSize: [44, 24], iconAnchor: [-6, sans ? 26 : -2], html: '<div class="rcCa' + (sans ? ' sans' : '') + '">🚚 ' + A.length + '</div>' }), title: t.P.map(function(p){ return p.cp; }).join(', ') });
       mk.on('click', function(){
         if (t.P.length > 1 && z < 14) return m.fitBounds(L.latLngBounds(t.P.map(function(p){ return p.ll; })), { padding: [50, 50], maxZoom: Math.max(z + 2, 11) });
         A.sort(function(a, b){ return (a.ch.length ? 1 : 0) - (b.ch.length ? 1 : 0) || (a.s.nom < b.s.nom ? -1 : 1); });
@@ -1583,7 +1583,7 @@
     // Pastilles trop proches à l'écran = une seule, qui s'ouvre en zoomant
     function grouper(pts){ var T = []; pts.slice().sort(function(a, b){ return b.L.length - a.L.length; }).forEach(function(p){ var q = m.project(p.ll, z), t = T.filter(function(t){ return Math.hypot(t.q.x - q.x, t.q.y - q.y) < 30; })[0]; if (t) t.P.push(p); else T.push({ q: q, P: [p] }); }); return T; }
     rcm.g.clearLayers();
-    rcmCarres(m, z, grouper(rcm.sp));
+    rcmCarres(m, z, grouper(rcm.sp.filter(function(p){ return p.sans; })).concat(grouper(rcm.sp.filter(function(p){ return !p.sans; }))));
     T.forEach(function(t){
       var A = [].concat.apply([], t.P.map(function(p){ return p.L; })), d = 0, seg = [], c = A.length, w = c > 99 ? 42 : c > 19 ? 36 : c > 4 ? 31 : 27;
       RCM.forEach(function(x){ var k = A.filter(function(y){ return rcmGroupe(y) === x[0]; }).length; if (k) { seg.push(x[2] + ' ' + d + '% ' + (d += k / c * 100) + '%'); } });
