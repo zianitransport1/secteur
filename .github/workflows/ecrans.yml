@@ -1,0 +1,39 @@
+# Mise à jour automatique des écrans : à chaque envoi, les écrans (HTML/JS) sont mis dans un zip que les applis
+# 1.6 et plus téléchargent toutes seules. Branche « publier » → chauffeurs ; « v1.5-test » → version test seulement.
+name: Écrans → mise à jour automatique
+on:
+  push:
+    branches: [v1.5-test, publier]
+    paths: ['index.html', 'admin.html', 'app/scripts/build-www.sh', '.github/workflows/ecrans.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ecrans-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  ecrans:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # Version minimale de l'appli installée : en dessous, écran « Mise à jour obligatoire »
+      NATIF_MIN: '1.6'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Préparer et publier
+        run: |
+          set -euo pipefail
+          cd app && npm install --no-audit --no-fund --ignore-scripts && npm run www
+          V="$(git show -s --format=%ct HEAD)"
+          if [ "$GITHUB_REF_NAME" = "v1.5-test" ]; then TAG=ecrans-test; else TAG=ecrans; fi
+          mkdir -p "$RUNNER_TEMP/o" && (cd www && zip -qr "$RUNNER_TEMP/o/ecrans-$V.zip" .)
+          SHA="$(sha256sum "$RUNNER_TEMP/o/ecrans-$V.zip" | cut -d' ' -f1)"
+          printf '{"v":%s,"zip":"ecrans-%s.zip","sha256":"%s","natifMin":"%s"}\n' "$V" "$V" "$SHA" "$NATIF_MIN" > "$RUNNER_TEMP/o/version.json"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Écrans de l'appli ($TAG)" --notes "Fichiers lus par l'appli pour se mettre à jour toute seule. Ne pas supprimer." --latest=false --prerelease
+          # le zip d'abord, version.json en dernier : l'appli ne voit la nouvelle version que quand tout est prêt
+          gh release upload "$TAG" "$RUNNER_TEMP/o/ecrans-$V.zip" --clobber -R "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" "$RUNNER_TEMP/o/version.json" --clobber -R "$GITHUB_REPOSITORY"
+          cat "$RUNNER_TEMP/o/version.json" >> "$GITHUB_STEP_SUMMARY"

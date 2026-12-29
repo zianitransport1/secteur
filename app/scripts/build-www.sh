@@ -28,6 +28,13 @@ sed -i.bak 's#<script src="vendor/leaflet.min.js"></script>#<script src="vendor/
 rm -f www/index.html.bak
 grep -q 'vendor/capacitor.js' www/index.html || { echo "Erreur : capacitor.js non inséré" >&2; exit 1; }
 
+# Version des écrans (date du commit) et adresse des mises à jour automatiques (la version test a la sienne)
+VERSION="$(git show -s --format=%ct HEAD)"
+if [ "${GITHUB_REF_NAME:-}" = "v1.5-test" ]; then CANAL=ecrans-test; else CANAL=ecrans; fi
+sed -i.bak "s#__VERSION__#$VERSION#g; s#__MAJ_URL__#https://github.com/zianitransport1/secteur/releases/download/$CANAL/#g" www/index.html
+rm -f www/index.html.bak
+grep -q "+'$VERSION'" www/index.html || { echo "Erreur : version non inscrite" >&2; exit 1; }
+
 if grep -q "cdnjs.cloudflare.com" www/index.html; then
   echo "Erreur : un lien CDN n'a pas été remplacé" >&2; exit 1
 fi
