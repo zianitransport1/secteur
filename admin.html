@@ -212,6 +212,7 @@
   .rcMl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.rcMl button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 11px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}.rcMl button.non{opacity:.45;text-decoration:line-through}
   .rcMl i,.rcPo i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;flex:none}
   .rcPa{width:100%;height:100%;border-radius:50%;padding:4px;box-shadow:0 1px 4px rgba(15,23,42,.5);cursor:pointer}.rcPa span{display:flex;width:100%;height:100%;align-items:center;justify-content:center;background:#fff;border-radius:50%;font-size:12px;font-weight:800;color:var(--ink)}
+  .rcMl i.ca,.rcPo i.ca{border-radius:3px}.rcMl span{align-self:center;font-size:13px;font-weight:700;color:var(--mut)}.rcCa{display:flex;height:100%;align-items:center;justify-content:center;background:#0f172a;color:#fff;border:2px solid #fff;border-radius:8px;font-size:12px;font-weight:800;box-shadow:0 1px 4px rgba(15,23,42,.5);white-space:nowrap}.rcCa.sans{background:#dc2626}.rcPo h5{margin:12px 0 6px;font-size:12.5px;color:#166534}
   .rcPo>b{font-size:14px}.rcPo button{display:flex;align-items:center;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:8px 0;text-align:left;font-size:14px;font-weight:700;cursor:pointer;color:var(--ink)}.rcPo small{display:block;font-weight:500;color:var(--mut)}
   @media (max-width:760px){.rcMc{height:300px}}
   body.vRec #wk,body.vRec #live,body.vRec #refresh{display:none}
@@ -1393,7 +1394,7 @@
       '<div class="tools" id="rcFp" style="display:none"><div class="seg" id="rcVue"><button data-v="cartes">Cartes</button><button data-v="liste">Liste</button></div>' +
       '<select id="rcLang"><option value="">FR + NL</option><option>FR</option><option>NL</option></select>' +
       '<select id="rcSrc"><option value="">Toutes les sources</option><option>Indeed</option><option>Facebook</option><option>Formulaire</option><option>WhatsApp</option><option>Bouche-à-oreille</option><option>Autre</option></select></div>' +
-      '<div class="rcMap" id="rcMap" style="display:none"><div class="rcMl" id="rcMl"></div><div class="rcMc" id="rcMc"></div><div class="hint" id="rcMn" style="margin:6px 2px 0"></div></div>' +
+      '<div class="rcMap" id="rcMap" style="display:none"><div class="rcMl" id="rcMl"></div><div class="rcMl" id="rcMs2"></div><div class="rcMc" id="rcMc"></div><div class="hint" id="rcMn" style="margin:6px 2px 0"></div></div>' +
       '<div id="rcZone"><div class="hint">Chargement…</div></div><div class="rcBar" id="rcBar">' + RC_COL.map(function(k){ return '<div data-s="' + k[0] + '">' + k[1] + '</div>'; }).join('') + '</div><div class="paModal" id="rcModal"><div class="paBox" id="rcBox"></div></div></section>';
   }
   function recrutCall(body, url){
@@ -1488,21 +1489,21 @@
   // ---- Mini-carte : une pastille par code postal, mêmes filtres que le tableau (rcFiltres) + étapes à toucher dans la légende ----
   // Positions : Google Maps (Routes API, 12 codes postaux par demande), gardées 30 jours sur l'appareil. Carte chargée seulement si elle est ouverte.
   var RCM = [['', 'Nouveau', '#64748b'], ['En attente', 'En attente', '#f59e0b'], ['Test', 'Test', '#2563eb'], ['libre', 'Chauffeur libre', '#16a34a'], ['pris', 'Avec secteur', '#0f766e'], ['Abandon', 'Abandon', '#dc2626']];
-  var rcm = { on: store('rcMap') === '1', map: null, g: null, off: { pris: 1, Abandon: 1 }, pos: null, rates: {}, vue: null, pts: [], charge: null };
+  var rcm = { on: store('rcMap') === '1', map: null, g: null, off: { pris: 1, Abandon: 1 }, sec: { sans: 1, avec: 1 }, sp: [], pos: null, rates: {}, vue: null, pts: [], charge: null };
   function rcmGroupe(c){ return c.statut === 'Chauffeur actif' ? (rcPlace(c) ? 'pris' : 'libre') : c.statut; }
   function rcmPositions(cps){
     if (!rcm.pos) { try { rcm.pos = JSON.parse(store('rcPos') || '{}') || {}; } catch (e) { rcm.pos = {}; } Object.keys(rcm.pos).forEach(function(k){ if (Date.now() - rcm.pos[k][2] > 2592e6) delete rcm.pos[k]; }); }
     var M = cps.filter(function(k){ return !rcm.pos[k] && !rcm.rates[k]; }), lots = [];
     if (!M.length) return Promise.resolve();
     while (M.length) lots.push(M.splice(0, 12));
-    function lieu(k){ return k + (String(k).length === 5 ? ', France' : ', Belgique'); }
+    function lieu(k){ return k + (/^\d{5}$/.test(k) ? ', France' : ', Belgique'); }
     return google.maps.importLibrary('routes').then(function(lib){
       function lot(L){
         var P = L.length > 1 ? L : [L[0], L[0]];
         return lib.Route.computeRoutes({ origin: lieu(P[0]), destination: lieu(P[P.length - 1]), intermediates: P.slice(1, -1).map(function(k){ return { location: lieu(k) }; }), travelMode: 'DRIVING', region: 'BE', fields: ['legs'] }).then(function(res){
           var legs = res.routes[0].legs, g = res.geocodingResults, G = [g.origin].concat(g.intermediates || [], g.destination);
           if (legs.length !== P.length - 1 || G.length !== P.length) throw new Error('réponse incomplète');
-          P.forEach(function(k, i){ var q = i < legs.length ? legs[i].startLocation : legs[i - 1].endLocation, ok = (G[i].types || []).indexOf('postal_code') >= 0 && !G[i].partialMatch;
+          P.forEach(function(k, i){ var q = i < legs.length ? legs[i].startLocation : legs[i - 1].endLocation, ty = G[i].types || [], ok = /^\d+$/.test(k) ? ty.indexOf('postal_code') >= 0 && !G[i].partialMatch : ty.length > 0 && ty.indexOf('country') < 0;   // code postal, ou commune d'un secteur
             if (ok && q) rcm.pos[k] = [+(+q.lat).toFixed(5), +(+q.lng).toFixed(5), Date.now()]; else rcm.rates[k] = 1; });
         }).catch(function(e){
           // Un code postal inconnu peut faire échouer tout le lot : on le coupe en deux
@@ -1514,6 +1515,14 @@
       return Promise.all([suite(), suite(), suite(), suite()]);
     }).then(function(){ store('rcPos', JSON.stringify(rcm.pos)); });
   }
+  // Secteurs de la semaine affichée dans Tournées (mêmes données), un par fiche même avec deux chauffeurs
+  function rcmSecteurs(){
+    var o = {}, qq = rcPlat(rc.q.trim());
+    ((data && data.secteurs) || []).forEach(function(s){ var x = o[s.secteur] = o[s.secteur] || { s: s, ch: [], lieu: localite(s.nom) }; if (s.chauffeurId) x.ch.push(s.chauffeur); });
+    return Object.keys(o).map(function(k){ return o[k]; }).filter(function(x){ return (!rc.qui || x.s.sousTraitant === rc.qui) && (!qq || rcPlat([x.s.nom, x.s.coach].concat(x.ch).join(' ')).indexOf(qq) >= 0); });
+  }
+  function rcmKm(a, b){ var f = Math.PI / 180, x = (b[1] - a[1]) * f * Math.cos((a[0] + b[0]) / 2 * f), y = (b[0] - a[0]) * f; return Math.sqrt(x * x + y * y) * 6371; }
+  function rcmLibres(){ return rc.L.filter(function(c){ return c.cp && rcmGroupe(c) === 'libre' && (!rc.qui || !rcSt(c) || rcSt(c) === rc.qui); }); }
   function rcmMaj(){
     var bt = $('rcMb'), box = $('rcMap'); if (!bt) return;
     bt.classList.toggle('blue', rcm.on); box.style.display = rcm.on ? '' : 'none';
@@ -1522,35 +1531,59 @@
     // Comme dans le tableau : une recherche montre aussi les chauffeurs qui ont un secteur
     function cache(g){ return rcm.off[g] && !(g === 'pris' && rc.q.trim()); }
     $('rcMl').innerHTML = RCM.map(function(x){ return '<button data-g="' + x[0] + '" class="' + (cache(x[0]) ? 'non' : '') + '"><i style="background:' + x[2] + '"></i>' + x[1] + ' <b>' + (n[x[0]] || 0) + '</b></button>'; }).join('');
+    var S = rcmSecteurs(), nS = S.filter(function(x){ return !x.ch.length; }).length;
+    $('rcMs2').innerHTML = '<span>Secteurs' + (data ? ' (semaine ' + data.semaine + ')' : '') + '</span>' + [['sans', 'Sans chauffeur', '#dc2626', nS], ['avec', 'Avec chauffeur', '#0f172a', S.length - nS]].map(function(x){ return '<button data-s="' + x[0] + '" class="' + (rcm.sec[x[0]] ? '' : 'non') + '"><i class="ca" style="background:' + x[2] + '"></i>' + x[1] + ' <b>' + x[3] + '</b></button>'; }).join('');
+    S = S.filter(function(x){ return rcm.sec[x.ch.length ? 'avec' : 'sans']; });
     var V = F.filter(function(c){ return !cache(rcmGroupe(c)); });
     if (!rcm.map) {
       if (!rcm.charge) { $('rcMn').textContent = 'Chargement de la carte…';
         rcm.charge = chargerLeaflet().then(function(){
           var m = rcm.map = L.map('rcMc', { maxZoom: 16, scrollWheelZoom: false }).setView([50.75, 4.6], 8); L.gridLayer.googleMutant({ type: 'roadmap', maxZoom: 21 }).addTo(m); rcm.g = L.layerGroup().addTo(m);
           m.on('zoomend', rcmDessine); m.on('click', function(){ m.scrollWheelZoom.enable(); }); $('rcMc').addEventListener('mouseleave', function(){ m.scrollWheelZoom.disable(); });
-          $('rcMc').addEventListener('click', function(e){ var b = e.target.closest('[data-id]'); if (b) rcOuvrir(b.dataset.id); });
+          $('rcMc').addEventListener('click', function(e){ var b = e.target.closest('[data-id]'); if (b) return rcOuvrir(b.dataset.id); b = e.target.closest('[data-sec]'); var x = b && data && data.secteurs.filter(function(y){ return y.secteur === b.dataset.sec; })[0]; if (x) { if (x.kml) ouvrirCarte(x); else toast('Pas encore de carte pour ' + x.nom); } });
         }).catch(function(){ $('rcMn').innerHTML = 'La carte Google ne répond pas. Referme et rouvre la carte pour réessayer.'; }).then(function(){ rcm.charge = null; if (rcm.map) rcmMaj(); }); }
       return;
     }
     rcm.map.invalidateSize();
     var cps = {}, no = (rcm.no = (rcm.no || 0) + 1); V.forEach(function(c){ if (c.cp) (cps[c.cp] = cps[c.cp] || []).push(c); });
-    rcmPositions(Object.keys(cps)).catch(function(e){ rcm.err = e; }).then(function(){
+    var K = {}; Object.keys(cps).forEach(function(k){ K[k] = 1; }); if (S.length) { S.forEach(function(x){ K[x.lieu] = 1; }); rcmLibres().forEach(function(c){ K[c.cp] = 1; }); }
+    rcmPositions(Object.keys(K)).catch(function(e){ rcm.err = e; }).then(function(){
       if (no !== rcm.no) return;
       rcm.pts = []; var perdus = V.filter(function(c){ return !c.cp || !rcm.pos[c.cp]; });
       Object.keys(cps).forEach(function(k){ var p = rcm.pos[k]; if (p) rcm.pts.push({ cp: k, ll: [p[0], p[1]], L: cps[k] }); });
-      $('rcMn').textContent = (V.length - perdus.length) + ' personne' + (V.length - perdus.length > 1 ? 's' : '') + ' sur la carte. Touche une pastille pour voir les noms.' + (perdus.length ? ' ' + perdus.length + ' sans code postal reconnu' + (perdus.length <= 8 ? ' : ' + perdus.map(function(c){ return c.nom || 'sans nom'; }).join(', ') : '') + '.' : '');
+      var sl = {}; S.forEach(function(x){ (sl[x.lieu] = sl[x.lieu] || []).push(x); }); rcm.sp = []; var sPerdus = [];
+      Object.keys(sl).forEach(function(k){ var p = rcm.pos[k]; if (p) rcm.sp.push({ cp: k, ll: [p[0], p[1]], L: sl[k] }); else sPerdus = sPerdus.concat(sl[k]); });
+      $('rcMn').textContent = (V.length - perdus.length) + ' personne' + (V.length - perdus.length > 1 ? 's' : '') + ' sur la carte. Touche une pastille pour voir les noms.' + (perdus.length ? ' ' + perdus.length + ' sans code postal reconnu' + (perdus.length <= 8 ? ' : ' + perdus.map(function(c){ return c.nom || 'sans nom'; }).join(', ') : '') + '.' : '') + (S.length ? ' Carrés 🚚 = secteurs, placés sur leur commune.' : '') + (sPerdus.length ? ' Secteurs non placés : ' + sPerdus.map(function(x){ return x.s.nom; }).join(', ') + '.' : '');
       var sig = [rc.qui, rc.lang, rc.src, rc.q.trim()].join('|');
-      if (sig !== rcm.vue && rcm.pts.length) { rcm.vue = sig;
-        var B = rcm.pts.filter(function(p){ return p.ll[0] > 49.4 && p.ll[0] < 51.6 && p.ll[1] > 2 && p.ll[1] < 6.6; });
-        rcm.map.fitBounds(L.latLngBounds((B.length ? B : rcm.pts).map(function(p){ return p.ll; })), { padding: [24, 24], maxZoom: 12, animate: false }); }
+      var tous = rcm.pts.concat(rcm.sp);
+      if (sig !== rcm.vue && tous.length) { rcm.vue = sig;
+        var B = tous.filter(function(p){ return p.ll[0] > 49.4 && p.ll[0] < 51.6 && p.ll[1] > 2 && p.ll[1] < 6.6; });
+        rcm.map.fitBounds(L.latLngBounds((B.length ? B : tous).map(function(p){ return p.ll; })), { padding: [14, 14], maxZoom: 12, animate: false }); }
       rcmDessine();
     });
   }
+  // Secteurs : carrés décalés en haut à droite du point pour ne pas cacher les personnes. Rouge = au moins un secteur sans chauffeur
+  function rcmCarres(m, z, T){
+    T.forEach(function(t){
+      var A = [].concat.apply([], t.P.map(function(p){ return p.L; })), sans = A.filter(function(x){ return !x.ch.length; }).length;
+      var mk = L.marker(t.P[0].ll, { zIndexOffset: sans ? 2000 : 1000, icon: L.divIcon({ className: '', iconSize: [44, 24], iconAnchor: [-6, 26], html: '<div class="rcCa' + (sans ? ' sans' : '') + '">🚚 ' + A.length + '</div>' }), title: t.P.map(function(p){ return p.cp; }).join(', ') });
+      mk.on('click', function(){
+        if (t.P.length > 1 && z < 14) return m.fitBounds(L.latLngBounds(t.P.map(function(p){ return p.ll; })), { padding: [50, 50], maxZoom: Math.max(z + 2, 11) });
+        A.sort(function(a, b){ return (a.ch.length ? 1 : 0) - (b.ch.length ? 1 : 0) || (a.s.nom < b.s.nom ? -1 : 1); });
+        var ll = t.P[0].ll, pr = rcmLibres().filter(function(c){ return rcm.pos[c.cp]; }).map(function(c){ return { c: c, km: rcmKm(ll, rcm.pos[c.cp]) }; }).sort(function(a, b){ return a.km - b.km; }).slice(0, 5);
+        L.popup({ maxHeight: 230, minWidth: 220, offset: [28, -20] }).setLatLng(ll).setContent('<div class="rcPo"><b>🚚 ' + esc(t.P.map(function(p){ return p.cp; }).join(', ')) + '</b>' + A.map(function(x){
+          return '<button data-sec="' + x.s.secteur + '"><i class="ca" style="background:' + (x.ch.length ? '#0f172a' : '#dc2626') + '"></i><span>' + esc(x.s.nom) + '<small>' + (x.ch.length ? esc(x.ch.join(' + ')) : 'Sans chauffeur') + (x.s.bal ? ' · ' + x.s.bal + ' boîtes' : '') + '</small></span></button>'; }).join('') +
+          '<h5>Chauffeurs libres les plus proches</h5>' + (pr.map(function(x){ return '<button data-id="' + x.c.id + '"><i style="background:#16a34a"></i><span>' + esc(x.c.nom) + '<small>' + x.c.cp + ' · environ ' + Math.max(1, Math.round(x.km)) + ' km à vol d’oiseau</small></span></button>'; }).join('') || '<small>Aucun</small>') + '</div>').openOn(m);
+      });
+      rcm.g.addLayer(mk);
+    });
+  }
   function rcmDessine(){
-    var m = rcm.map, z = m.getZoom(), T = [];
+    var m = rcm.map, z = m.getZoom(), T = grouper(rcm.pts);
     // Pastilles trop proches à l'écran = une seule, qui s'ouvre en zoomant
-    rcm.pts.slice().sort(function(a, b){ return b.L.length - a.L.length; }).forEach(function(p){ var q = m.project(p.ll, z), t = T.filter(function(t){ return Math.hypot(t.q.x - q.x, t.q.y - q.y) < 30; })[0]; if (t) t.P.push(p); else T.push({ q: q, P: [p] }); });
+    function grouper(pts){ var T = []; pts.slice().sort(function(a, b){ return b.L.length - a.L.length; }).forEach(function(p){ var q = m.project(p.ll, z), t = T.filter(function(t){ return Math.hypot(t.q.x - q.x, t.q.y - q.y) < 30; })[0]; if (t) t.P.push(p); else T.push({ q: q, P: [p] }); }); return T; }
     rcm.g.clearLayers();
+    rcmCarres(m, z, grouper(rcm.sp));
     T.forEach(function(t){
       var A = [].concat.apply([], t.P.map(function(p){ return p.L; })), d = 0, seg = [], c = A.length, w = c > 99 ? 42 : c > 19 ? 36 : c > 4 ? 31 : 27;
       RCM.forEach(function(x){ var k = A.filter(function(y){ return rcmGroupe(y) === x[0]; }).length; if (k) { seg.push(x[2] + ' ' + d + '% ' + (d += k / c * 100) + '%'); } });
@@ -1696,6 +1729,7 @@
     };
     $('rcMb').onclick = function(){ rcm.on = !rcm.on; store('rcMap', rcm.on ? '1' : '0'); rcmMaj(); };
     $('rcMl').onclick = function(e){ var b = e.target.closest('button'); if (!b) return; if (rcm.off[b.dataset.g]) delete rcm.off[b.dataset.g]; else rcm.off[b.dataset.g] = 1; if (rcm.map) rcm.map.closePopup(); rcmMaj(); };
+    $('rcMs2').onclick = function(e){ var b = e.target.closest('button'); if (!b) return; rcm.sec[b.dataset.s] = !rcm.sec[b.dataset.s]; if (rcm.map) rcm.map.closePopup(); rcmMaj(); };
     $('rcFi').onclick = function(){ var f = $('rcFp'); f.style.display = f.style.display === 'none' ? '' : 'none'; };
     // Glisser : colonnes toujours visibles ; si l'écran est trop étroit, une barre des étapes apparaît en bas pendant le glisser
     var bar = $('rcBar');
@@ -1715,7 +1749,7 @@
     if (!tok) return login();
     if (busy) return; busy = true; dernier = Date.now();
     if (first || !data) { if (!$('list')) $app.innerHTML = '<div class="login" style="text-align:center"><img class="brand" src="logo.png" alt=""><br>Chargement…</div>'; else $('list').innerHTML = '<div class="empty">Chargement de la semaine…</div>'; }
-    call({ a:'admin', w: w }).then(function(d){ data = d; render(); chargerTemps(); renderPlaintes(); var l = $('live'); l.className = 'live'; $('liveT').textContent = w === 0 ? 'À jour à ' + new Date().toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }) : 'Historique'; })
+    call({ a:'admin', w: w }).then(function(d){ data = d; render(); if (rcm.on) rcmMaj(); chargerTemps(); renderPlaintes(); var l = $('live'); l.className = 'live'; $('liveT').textContent = w === 0 ? 'À jour à ' + new Date().toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }) : 'Historique'; })
       .catch(function(e){
         if (e.message === 'code') { store('t', null); tok = ''; return login(true); }
         if (!data && !$('list')) { $app.innerHTML = '<div class="login" style="text-align:center">Pas de connexion au serveur.<br><br><button class="btn blue" id="re">Réessayer</button></div>'; $('re').onclick = function(){ load(true); }; }
