@@ -1386,10 +1386,11 @@
   var RC_COL = [['', 'Nouveau', 't-pas'], ['En attente', 'En attente', 't-pause'], ['Test', 'Test', 't-cours'], ['Chauffeur actif', 'Chauffeur actif', 't-clos'], ['Abandon', 'Abandon', 't-sans']];
   var RC_DISPO = ['⏱️ < 5 h/semaine · < 5 uur/week', '📦 5–10 h/semaine · 5–10 uur/week', '📦 10–15 h/semaine · 10–15 uur/week', '💪 15–20 h/semaine · 15–20 uur/week', '🔥 20–30 h/semaine · 20–30 uur/week', '🚀 30 h+/semaine · 30+ uur/week', '🔄 Flexible selon les missions · Flexibel volgens de opdrachten'];
   var RC_SIT = ['Sans emploi / Werkloos', 'En recherche de missions / Op zoek naar opdrachten', 'Étudiant / Student', 'Salarié à temps partiel / Deeltijds in loondienst', 'Autre / Andere'];
-  var rc = { L: null, le: 0, charge: false, qui: store('rcQui') || '', vue: store('rcVue') || 'cartes', lang: '', src: '', q: '', max: {}, ouverte: null };
+  var rc = { L: null, le: 0, charge: false, qui: store('rcQui') || '', vue: store('rcVue') || 'cartes', lang: '', src: '', reg: '', q: '', max: {}, ouverte: null };
   function recrutHtml(){
     return '<section class="view" id="v-recrutement"><div class="vt"><h2>🧲 Recrutement</h2><div class="hint">Touche une carte pour appeler et noter le résultat, ou glisse-la dans une autre colonne.</div></div>' +
       '<div class="tools"><div class="seg" id="rcQui"><button data-v="">Tous</button><button data-v="Sara">Sara</button><button data-v="Yousra">Yousra</button></div>' +
+      '<select id="rcReg" aria-label="Région"><option value="">Toutes les régions</option><option value="F">Flandre</option><option value="W">Wallonie</option><option value="B">Bruxelles</option><option value="FR">France</option></select>' +
       '<input id="rcQ" type="search" placeholder="Nom, téléphone, code postal, secteur"><button class="btn" id="rcMb">🗺️ Carte</button><button class="btn" id="rcFi">Filtres</button><button class="btn" id="rcRe" title="Actualiser">↻</button><button class="btn blue" id="rcAdd">+ Candidat</button></div>' +
       '<div class="tools" id="rcFp" style="display:none"><div class="seg" id="rcVue"><button data-v="cartes">Cartes</button><button data-v="liste">Liste</button></div>' +
       '<select id="rcLang"><option value="">FR + NL</option><option>FR</option><option>NL</option></select>' +
@@ -1415,10 +1416,12 @@
   function rcSt(c){ if (c.st) return c.st; var p = c.cp; if (!p) return ''; return p >= 10000 || (p >= 1300 && p <= 1499) || (p >= 4000 && p <= 7999) ? 'Sara' : 'Yousra'; }
   function rcPlat(x){ return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
   function rcChif(x){ return String(x || '').replace(/\D/g, '').replace(/^(00)?32/, '').replace(/^0/, ''); }
+  // Région d'après le code postal : 1000-1299 Bruxelles, 1300-1499 et 4000-7999 Wallonie, 5 chiffres France, le reste Flandre
+  function rcRegion(cp){ if (!cp || cp < 1000) return ''; return cp > 9999 ? 'FR' : cp < 1300 ? 'B' : cp < 1500 || (cp >= 4000 && cp < 8000) ? 'W' : 'F'; }
   function rcFiltres(){
     var q = rcPlat(rc.q.trim()), n = /^[\d\s+./-]{4,}$/.test(q) ? rcChif(q) : '';
     return rc.L.filter(function(c){ var s = rcSt(c);
-      return (!rc.qui || s === rc.qui || !s) && (!rc.lang || c.langue === rc.lang) && (!rc.src || c.source === rc.src || (rc.src === 'Indeed' && c.indeed)) &&
+      return (!rc.qui || s === rc.qui || !s) && (!rc.reg || rcRegion(c.cp) === rc.reg) && (!rc.lang || c.langue === rc.lang) && (!rc.src || c.source === rc.src || (rc.src === 'Indeed' && c.indeed)) &&
         (!q || rcPlat([c.nom, c.cp, c.com, c.exp].concat(c.secteurs || [], (c.coms || []).map(function(m){ return m.txt; })).join(' ')).indexOf(q) >= 0 || (n && rcChif(c.tel).indexOf(n) >= 0)); });
   }
   function rcDate(iso){ if (!iso) return ''; if (iso.length === 10) return iso.split('-').reverse().join('/');
@@ -1518,9 +1521,13 @@
   // Secteurs de la semaine affichée dans Tournées (mêmes données), un par fiche même avec deux chauffeurs
   function rcmSecteurs(){
     var o = {}, qq = rcPlat(rc.q.trim());
+    if (!rcm.pos) rcmPositions([]);
     ((data && data.secteurs) || []).forEach(function(s){ var x = o[s.secteur] = o[s.secteur] || { s: s, ch: [], lieu: localite(s.nom) }; if (s.chauffeurId) x.ch.push(s.chauffeur); });
-    return Object.keys(o).map(function(k){ return o[k]; }).filter(function(x){ return (!rc.qui || x.s.sousTraitant === rc.qui) && (!qq || rcPlat([x.s.nom, x.s.coach].concat(x.ch).join(' ')).indexOf(qq) >= 0); });
+    return Object.keys(o).map(function(k){ return o[k]; }).filter(function(x){ return (!rc.qui || x.s.sousTraitant === rc.qui) && (!rc.reg || !rcm.pos[x.lieu] || rcmRegion(rcm.pos[x.lieu]) === rc.reg) && (!qq || rcPlat([x.s.nom, x.s.coach].concat(x.ch).join(' ')).indexOf(qq) >= 0); });
   }
+  // Un secteur n'a pas de code postal : sa commune est comparée à la frontière linguistique (longitude, latitude), au nord = Flandre
+  var RC_FRONT = [[2.5, 50.75], [2.9, 50.775], [3.2, 50.775], [3.35, 50.74], [3.6, 50.742], [3.8, 50.75], [4.03, 50.705], [4.2, 50.705], [4.4, 50.728], [4.5, 50.742], [4.6, 50.748], [4.75, 50.76], [4.87, 50.765], [4.99, 50.758], [5.08, 50.735], [5.3, 50.73], [5.5, 50.76], [5.7, 50.745], [6, 50.74]];
+  function rcmRegion(p){ var G = RC_FRONT, i = 1; while (i < G.length - 1 && p[1] > G[i][0]) i++; var a = G[i - 1], b = G[i]; return p[0] > a[1] + (b[1] - a[1]) * (p[1] - a[0]) / (b[0] - a[0]) ? 'F' : 'W'; }
   function rcmKm(a, b){ var f = Math.PI / 180, x = (b[1] - a[1]) * f * Math.cos((a[0] + b[0]) / 2 * f), y = (b[0] - a[0]) * f; return Math.sqrt(x * x + y * y) * 6371; }
   function rcmLibres(){ return rc.L.filter(function(c){ return c.cp && rcmGroupe(c) === 'libre' && (!rc.qui || !rcSt(c) || rcSt(c) === rc.qui); }); }
   function rcmMaj(){
@@ -1549,12 +1556,13 @@
     var K = {}; Object.keys(cps).forEach(function(k){ K[k] = 1; }); if (S.length) { S.forEach(function(x){ K[x.lieu] = 1; }); rcmLibres().forEach(function(c){ K[c.cp] = 1; }); }
     rcmPositions(Object.keys(K)).catch(function(e){ rcm.err = e; }).then(function(){
       if (no !== rcm.no) return;
+      if (rc.reg && S.some(function(x){ return rcm.pos[x.lieu] && rcmRegion(rcm.pos[x.lieu]) !== rc.reg; })) return rcmMaj();   // positions tout juste reçues : on refiltre
       rcm.pts = []; var perdus = V.filter(function(c){ return !c.cp || !rcm.pos[c.cp]; });
       Object.keys(cps).forEach(function(k){ var p = rcm.pos[k]; if (p) rcm.pts.push({ cp: k, ll: [p[0], p[1]], L: cps[k] }); });
       var sl = {}; S.forEach(function(x){ var k = (x.ch.length ? 'a|' : 's|') + x.lieu; (sl[k] = sl[k] || []).push(x); }); rcm.sp = []; var sPerdus = [];
       Object.keys(sl).forEach(function(k){ var p = rcm.pos[k.slice(2)]; if (p) rcm.sp.push({ cp: k.slice(2), sans: k[0] === 's', ll: [p[0], p[1]], L: sl[k] }); else sPerdus = sPerdus.concat(sl[k]); });
       $('rcMn').textContent = (V.length - perdus.length) + ' personne' + (V.length - perdus.length > 1 ? 's' : '') + ' sur la carte. Touche une pastille pour voir les noms.' + (perdus.length ? ' ' + perdus.length + ' sans code postal reconnu' + (perdus.length <= 8 ? ' : ' + perdus.map(function(c){ return c.nom || 'sans nom'; }).join(', ') : '') + '.' : '') + (S.length ? ' Carrés 🚚 = secteurs, placés sur leur commune.' : '') + (sPerdus.length ? ' Secteurs non placés : ' + sPerdus.map(function(x){ return x.s.nom; }).join(', ') + '.' : '');
-      var sig = [rc.qui, rc.lang, rc.src, rc.q.trim()].join('|');
+      var sig = [rc.qui, rc.reg, rc.lang, rc.src, rc.q.trim()].join('|');
       var tous = rcm.pts.concat(rcm.sp);
       if (sig !== rcm.vue && tous.length) { rcm.vue = sig;
         var B = tous.filter(function(p){ return p.ll[0] > 49.4 && p.ll[0] < 51.6 && p.ll[1] > 2 && p.ll[1] < 6.6; });
@@ -1715,6 +1723,7 @@
     var z = $('rcZone'), prise = null;
     function seg(i, k, s){ $(i).onclick = function(e){ var b = e.target.closest('button'); if (!b) return; rc[k] = b.dataset.v; store(s, rc[k]); rc.max = {}; renderRecrut(); }; }
     seg('rcQui', 'qui', 'rcQui'); seg('rcVue', 'vue', 'rcVue');
+    $('rcReg').onchange = function(){ rc.reg = this.value; rc.max = {}; if (rcm.map) rcm.map.closePopup(); renderRecrut(); };
     $('rcLang').onchange = function(){ rc.lang = this.value; renderRecrut(); };
     $('rcSrc').onchange = function(){ rc.src = this.value; renderRecrut(); };
     $('rcQ').oninput = function(){ rc.q = this.value; renderRecrut(); };
