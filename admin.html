@@ -166,6 +166,12 @@
     .row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n act" "c c" "p p";gap:8px}
     .row .n{grid-area:n}.row .c{grid-area:c}.row .p{grid-area:p}.row .act{grid-area:act}
   }
+  .stW{position:relative;max-width:340px;margin:4px 0 12px}.stBtn,.stMenu button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:#fff;text-align:left;cursor:pointer;color:var(--ink)}
+  .stBtn{border:2px solid var(--brand);border-radius:14px;padding:9px 14px}.stBtn span,.stMenu span{flex:1;min-width:0}.stBtn small,.stMenu small{display:block;color:var(--mut);font-size:12.5px}.stBtn b{font-size:18px}.stBtn em{font-style:normal;font-size:20px;color:var(--mut)}
+  .stMenu{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,.22);padding:6px;z-index:3}.stMenu.on{display:block}.stMenu button{padding:10px;border-radius:10px}.stMenu button.on{background:#eaf6ff}.stMenu em{font-style:normal;color:var(--blue);font-weight:800}
+  .stAv{font-style:normal;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;background:#0f172a}.stAv.Yousra{background:#7c3aed}.stAv.Sara{background:#0f766e}
+  .pxBox{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(15,23,42,.06)}.pxBox>small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.pxL{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}.pxL label{font-size:13px;font-weight:700;color:var(--mut)}.pxL label span{display:flex;align-items:center;gap:5px;margin-top:4px;color:var(--ink);font-weight:500}
+  .pxL input{width:74px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.pxL select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft);font-weight:700}.pxL label button{border:0;background:none;color:var(--mut);cursor:pointer;padding:8px 6px}
   .paRow{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 1px 3px rgba(15,23,42,.06);display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}
   .paRow small{display:block;color:var(--mut);margin-top:3px;font-size:12.5px}.paNet{text-align:right;font-weight:800;font-size:16px;white-space:nowrap}.paNet small{margin-top:4px}
   .paAl{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;margin:8px 0;font-size:13.5px}.paAl summary{cursor:pointer;padding:10px 12px}.paAl div{padding:0 12px 10px;line-height:1.6}
@@ -310,8 +316,8 @@
       '<div class="tools"><select id="tuCh"><option value="">Choisir un chauffeur…</option></select><button class="btn blue" id="tuGo">📲 Activer le tutoriel</button></div><div id="tuList"><div class="hint">Chargement…</div></div></section>' +
       '<section class="view" id="v-bonus"><div class="vt"><h2>⭐ Bonus de couverture</h2><div class="hint">Activé = bonus de 15 % à 98 %, visible seulement par ce chauffeur (« Bonus de 15 % gagné » quand il clôture à 98 % ou plus) et compté sur sa fiche de paie. Non activé = le chauffeur ne voit jamais de bonus. Dans l’appli, tout le monde voit qu’un secteur est payé à partir de 98 %.</div></div>' +
       '<div class="drivers" id="drivers"></div></section>' +
-      '<section class="view" id="v-paie"><div class="vt"><h2>💶 Fiches de paie</h2><div class="hint">Dès que la facture Selbilling de BD Media arrive par mail, une fiche est créée pour chaque chauffeur à partir de ses prestations. Tournée avec sanction qualité ou absente de la facture = 0 € (tu peux la payer à 50 % ou 100 %). Bonus de la facture seulement pour les chauffeurs dont le bonus est activé. Touche un chauffeur pour régler son prix par boîte, ajouter des notes de crédit (retenue ou ajout), voir le PDF et l’envoyer par le bot WhatsApp.</div></div>' +
-      '<div class="tools"><select id="paPer"></select><input id="paQ" type="search" placeholder="Chercher un chauffeur"><button class="btn" id="paRefresh">↻</button><button class="btn" id="paGen">🔄 Générer depuis le dernier mail</button><button class="btn blue" id="paTout">📲 Envoyer toutes les fiches</button></div>' +
+      '<section class="view" id="v-paie"><div class="vt"><h2>💶 Fiches de paie</h2><div class="hint">Dès que la facture Selbilling de BD Media arrive par mail, une fiche est créée pour chaque chauffeur à partir de ses prestations. Tournée avec sanction qualité ou absente de la facture = 0 € (tu peux la payer à 50 % ou 100 %). Bonus de la facture seulement pour les chauffeurs dont le bonus est activé. Choisis ton nom : tu ne vois que tes chauffeurs et tes prix fixes. Touche un chauffeur pour régler son prix par boîte, ajouter des notes de crédit (retenue ou ajout), voir le PDF et l’envoyer par le bot WhatsApp.</div></div>' +
+      '<div class="stW"><button class="stBtn" id="stBtn" aria-haspopup="listbox"></button><div class="stMenu" id="stMenu"></div></div><div id="stPrix"></div><div class="tools"><select id="paPer"></select><input id="paQ" type="search" placeholder="Chercher un chauffeur"><button class="btn" id="paRefresh">↻</button><button class="btn" id="paGen">🔄 Générer depuis le dernier mail</button><button class="btn blue" id="paTout">📲 Envoyer toutes les fiches</button></div>' +
       '<div id="paRes"></div><div id="paList"><div class="hint">Chargement…</div></div>' +
       '<div class="paModal" id="paModal"><div class="paBox" id="paBox"></div></div></section>' +
       '<section class="view" id="v-proposition"><div class="vt"><h2>📄 Proposition de secteurs</h2><div class="hint">Coche les secteurs (bons BD Media de la semaine choisie en haut), tape le prix par boîte et le code postal de départ du chauffeur, puis génère le PDF. Les km et le temps de route viennent de Google Maps (départ → dépôt → secteurs → retour), le carburant (diesel ou essence 95) au prix maximum officiel du jour, diesel 6,5 L/100 km sur la route et 9,5 L/100 km en tournée, essence 7,5 et 12 L/100 km (stop & go, km des rues de la carte KML du secteur). Le PDF a toujours la même mise en page.</div></div>' +
@@ -1119,7 +1125,9 @@
   // Générées automatiquement dès que la facture « Selbilling » BD Media arrive par mail (workflow n8n « Fiches de paie — génération & admin »).
   // Ici : prix par boîte, paiement des tournées sanctionnées, bonus, notes de crédit (+ / −), PDF et envoi au chauffeur par le bot WhatsApp.
   var PAIE = 'https://ziani1.app.n8n.cloud/webhook/fiches-paie';
-  var pa = { charge: false, periodes: [], fiches: [], p: store('paieP') || '', ouverte: null, envoi: false };
+  // Sections : chaque sous-traitant a ses chauffeurs (Notion Chauffeurs, « Sous-traitant attribué ») et ses prix fixes. Sans sous-traitant : section Shafik, « à attribuer ».
+  var SECTIONS = ['Shafik', 'Yousra', 'Sara'], COACHS = ['Danny', 'Gerd', 'Joel', 'Jozefien', 'Kris', 'Louis', 'Michael', 'Olga'];
+  var pa = { charge: false, st: SECTIONS.indexOf(store('paieSt')) >= 0 ? store('paieSt') : 'Shafik', prix: {}, periodes: [], fiches: [], p: store('paieP') || '', ouverte: null, envoi: false };
   function paieCall(body){
     body.t = tok;
     return fetch(PAIE, { method:'POST', headers:{ 'Content-Type':'text/plain' }, body: JSON.stringify(body), cache:'no-store' })
@@ -1146,7 +1154,7 @@
     if (pa.charge && !force) { renderPaie(); return; }
     $('paList').innerHTML = '<div class="hint">Chargement des fiches de paie…</div>';
     return paieCall({ a: 'liste' }).then(function(d){
-      pa.periodes = d.periodes || []; pa.fiches = d.fiches || []; pa.charge = true;
+      pa.periodes = d.periodes || []; pa.fiches = d.fiches || []; pa.prix = d.prix || {}; pa.charge = true;
       if (!pa.periodes.some(function(p){ return p.periode === pa.p; })) pa.p = pa.periodes.length ? pa.periodes[0].periode : '';
       renderPaie();
     }).catch(function(e){
@@ -1154,37 +1162,66 @@
       $('paList').innerHTML = '<div class="hint">Impossible de charger les fiches. <button class="btn" id="paRe">Réessayer</button></div>'; $('paRe').onclick = function(){ chargerPaie(true); };
     });
   }
-  function fichesDe(p){ return pa.fiches.filter(function(f){ return f.periode === p; }).sort(function(a, b){ return a.nom.localeCompare(b.nom, 'fr'); }); }
+  function sectionDe(f){ return SECTIONS.indexOf(f.sousTraitant) >= 0 ? f.sousTraitant : 'Shafik'; }
+  function renderSection(){
+    var nb = function(s){ var n = pa.fiches.filter(function(f){ return f.periode === pa.p && sectionDe(f) === s; }).length; return n + ' chauffeur' + (n > 1 ? 's' : ''); };
+    var av = function(s){ return '<i class="stAv ' + s + '">' + s[0] + '</i>'; };
+    $('stBtn').innerHTML = av(pa.st) + '<span><small>Sous-traitant</small><b>' + pa.st + '</b></span><em>▾</em>';
+    $('stMenu').innerHTML = SECTIONS.map(function(s){ return '<button data-s="' + s + '" class="' + (s === pa.st ? 'on' : '') + '">' + av(s) + '<span><b>' + s + '</b><small>' + nb(s) + '</small></span>' + (s === pa.st ? '<em>✓</em>' : '') + '</button>'; }).join('');
+    Array.prototype.forEach.call($('stMenu').children, function(b){ b.onclick = function(){ pa.st = b.dataset.s; store('paieSt', pa.st); $('stMenu').classList.remove('on'); renderPaie(); }; });
+    var x = pa.prix[pa.st]; if (!x) { $('stPrix').innerHTML = ''; return; }
+    var champ = function(l, v, i){ return '<label>' + l + '<span><input data-px="' + i + '" inputmode="decimal" value="' + tarifP(v).replace(' €', '') + '"> €' + (i === 'b' ? '' : '<button data-pxd="' + i + '" aria-label="Retirer ce prix">✕</button>') + '</span></label>'; };
+    var libres = COACHS.filter(function(c){ return !x.coachs.some(function(k){ return k.c === c; }); });
+    $('stPrix').innerHTML = '<div class="pxBox"><b>Prix fixes de ' + pa.st + '</b><small>Par boîte, pour les prochaines fiches de ' + pa.st + ' seulement. Les fiches déjà créées ne changent pas.</small><div class="pxL">' + champ('Prix de base', x.base, 'b') +
+      x.coachs.map(function(k, i){ return champ('Coach ' + esc(k.c), k.p, i); }).join('') + (libres.length ? '<select id="pxAdd"><option value="">+ Ajouter un coach</option>' + libres.map(function(c){ return '<option>' + c + '</option>'; }).join('') + '</select>' : '') + '</div></div>';
+    Array.prototype.forEach.call($('stPrix').querySelectorAll('[data-px]'), function(e){ e.onchange = function(){
+      var v = Math.round(parseFloat(e.value.replace(',', '.')) * 1000) / 1000, i = e.dataset.px;
+      if (!(v > 0 && v < 1)) { toast('Prix invalide : tape par exemple 0,13'); return renderSection(); }
+      sauverPrix(function(n){ if (i === 'b') n.base = v; else n.coachs[+i].p = v; }); }; });
+    Array.prototype.forEach.call($('stPrix').querySelectorAll('[data-pxd]'), function(b){ b.onclick = function(){ var k = x.coachs[+b.dataset.pxd]; if (confirm('Retirer le prix du coach ' + k.c + ' chez ' + pa.st + ' ? Ses tournées passent au prix de base.')) sauverPrix(function(n){ n.coachs.splice(+b.dataset.pxd, 1); }); }; });
+    if ($('pxAdd')) $('pxAdd').onchange = function(){ var c = this.value; if (c) sauverPrix(function(n){ n.coachs.push({ c: c, p: n.base }); }); };
+  }
+  function sauverPrix(change){
+    var s = pa.st, avant = pa.prix[s], n = JSON.parse(JSON.stringify(avant)); change(n); pa.prix[s] = n; renderSection();
+    return paieCall({ a: 'prix', st: s, base: n.base, coachs: n.coachs }).then(function(){ toast('Prix de ' + s + ' enregistrés'); })
+      .catch(function(){ if (pa.prix[s] === n) pa.prix[s] = avant; toast('Échec de l’enregistrement des prix'); renderSection(); });
+  }
+  // fiches de la période dans la section affichée
+  function fichesDe(p){ return pa.fiches.filter(function(f){ return f.periode === p && sectionDe(f) === pa.st; }).sort(function(a, b){ return a.nom.localeCompare(b.nom, 'fr'); }); }
   function renderPaie(){
     var P = pa.periodes.filter(function(p){ return p.periode === pa.p; })[0];
     $('paPer').innerHTML = pa.periodes.length ? pa.periodes.map(function(p){ var s = semP(p.periode);
       return '<option value="' + esc(p.periode) + '"' + (p.periode === pa.p ? ' selected' : '') + '>Semaines ' + s.join(' et ') + ' · ' + String(p.periode).slice(0, 4) + '</option>'; }).join('') : '<option value="">Aucune facture encore</option>';
+    renderSection();
     if (!P) { $('paRes').innerHTML = ''; $('paList').innerHTML = '<div class="hint">Aucune fiche pour l’instant. Elles se créent toutes seules quand la facture Selbilling de BD Media arrive par mail, ou avec « Générer depuis le dernier mail ».</div>'; badge('paie', ''); return; }
     var F = fichesDe(pa.p), I = P.infos || {}, totNet = 0, aEnv = 0;
     F.forEach(function(f){ var c = ficheCalc(f); f._c = c; totNet += c.net; if (f.statut !== 'envoyée') aEnv++; });
-    var ca = r2((I.caFacture || 0) + (I.corrections || []).reduce(function(a, c){ return a + (+c.m || 0); }, 0));
+    // Chaque section compte ses propres tournées ; la facture entière, ses corrections et ses écarts restent chez Shafik
+    var moi = pa.st === 'Shafik', aMoi = function(x){ return moi || x.st === pa.st; }, sansCh = (I.sansChauffeur || []).filter(aMoi), doubles = (I.doubles || []).filter(aMoi);
+    var nbL = 0, nbS = 0, ca = 0; F.forEach(function(f){ f.lignes.forEach(function(l){ if (l.absent) return; nbL++; if (l.sanc) nbS++; ca += +l.prix || 0; }); }); ca = r2(ca);
+    var caTot = r2((I.caFacture || 0) + (I.corrections || []).reduce(function(a, c){ return a + (+c.m || 0); }, 0));
     badge('paie', aEnv || '');
     var alertes = '';
-    if ((I.sansChauffeur || []).length) alertes += '<details class="paAl"><summary>⚠️ <b>' + I.sansChauffeur.length + '</b> tournée' + (I.sansChauffeur.length > 1 ? 's' : '') + ' de la facture sans chauffeur dans Prestations (payées à personne)</summary><div>' +
-      I.sansChauffeur.map(function(x){ return 'S' + x.s + ' · ' + esc(x.n) + ' · ' + eurP(x.prix) + (x.sanc ? ' · <b style="color:var(--red)">sanction</b>' : ''); }).join('<br>') + '</div></details>';
-    if ((I.doubles || []).length) alertes += '<details class="paAl"><summary>⚠️ <b>' + I.doubles.length + '</b> tournée' + (I.doubles.length > 1 ? 's' : '') + ' comptée' + (I.doubles.length > 1 ? 's' : '') + ' à plusieurs chauffeurs</summary><div>' +
-      I.doubles.map(function(x){ return 'S' + esc(x.k.split('|')[0]) + ' · ' + esc(x.k.split('|')[1]) + ' : ' + x.chauffeurs.map(esc).join(', '); }).join('<br>') + '</div></details>';
-    if ((I.corrections || []).length) alertes += '<details class="paAl"><summary>📝 <b>' + I.corrections.length + '</b> correction' + (I.corrections.length > 1 ? 's' : '') + ' BD Media sur la facture</summary><div>' +
+    if (sansCh.length) alertes += '<details class="paAl"><summary>⚠️ <b>' + sansCh.length + '</b> tournée' + (sansCh.length > 1 ? 's' : '') + ' de la facture sans chauffeur dans Prestations (payées à personne)</summary><div>' +
+      sansCh.map(function(x){ return 'S' + x.s + ' · ' + esc(x.n) + ' · ' + eurP(x.prix) + (x.sanc ? ' · <b style="color:var(--red)">sanction</b>' : ''); }).join('<br>') + '</div></details>';
+    if (doubles.length) alertes += '<details class="paAl"><summary>⚠️ <b>' + doubles.length + '</b> tournée' + (doubles.length > 1 ? 's' : '') + ' comptée' + (doubles.length > 1 ? 's' : '') + ' à plusieurs chauffeurs</summary><div>' +
+      doubles.map(function(x){ return 'S' + esc(x.k.split('|')[0]) + ' · ' + esc(x.k.split('|')[1]) + ' : ' + x.chauffeurs.map(esc).join(', '); }).join('<br>') + '</div></details>';
+    if (moi && (I.corrections || []).length) alertes += '<details class="paAl"><summary>📝 <b>' + I.corrections.length + '</b> correction' + (I.corrections.length > 1 ? 's' : '') + ' BD Media sur la facture</summary><div>' +
       I.corrections.map(function(c){ return esc(c.l) + ' · <b>' + eurP(c.m) + '</b>'; }).join('<br>') + '</div></details>';
-    if (I.ecart && Math.abs(I.ecart) > 0.05) alertes += '<div class="paAl" style="padding:10px 12px">⚠️ La lecture de la facture ne tombe pas juste : écart de <b>' + eurP(I.ecart) + '</b> avec le total hors TVA. Vérifie les fiches ou relance « Générer ».</div>';
+    if (moi && I.ecart && Math.abs(I.ecart) > 0.05) alertes += '<div class="paAl" style="padding:10px 12px">⚠️ La lecture de la facture ne tombe pas juste : écart de <b>' + eurP(I.ecart) + '</b> avec le total hors TVA. Vérifie les fiches ou relance « Générer ».</div>';
     $('paRes').innerHTML = '<div class="tiles">' +
       '<div class="tile"><b>' + F.length + '</b><span>fiches</span></div>' +
       '<div class="tile"><b style="color:' + (aEnv ? 'var(--amber)' : 'var(--green)') + '">' + aEnv + '</b><span>à envoyer</span></div>' +
       '<div class="tile"><b>' + eurP(totNet) + '</b><span>à payer aux chauffeurs</span></div>' +
-      '<div class="tile"><b>' + eurP(ca) + '</b><span>facture BD Media (HT)</span></div>' +
-      '<div class="tile"><b style="color:' + (ca - totNet >= 0 ? 'var(--green)' : 'var(--red)') + '">' + eurP(ca - totNet) + '</b><span>bénéfice</span></div></div>' +
-      '<div class="hint">Facture ' + esc(P.facture || '') + ' · lue le ' + (P.recu ? new Date(P.recu).toLocaleDateString('fr-BE') : '?') + ' · ' + (I.nbLignes || 0) + ' tournées dont ' + (I.sanctions || 0) + ' sanctionnée' + ((I.sanctions || 0) > 1 ? 's' : '') + '</div>' + alertes;
+      '<div class="tile"><b>' + eurP(ca) + '</b><span>facturé sur ces tournées</span></div>' +
+      '<div class="tile"><b style="color:' + (ca - totNet >= 0 ? 'var(--green)' : 'var(--red)') + '">' + eurP(ca - totNet) + '</b><span>marge de la section</span></div></div>' +
+      '<div class="hint">Facture ' + esc(P.facture || '') + ' · lue le ' + (P.recu ? new Date(P.recu).toLocaleDateString('fr-BE') : '?') + ' · ' + nbL + ' tournées chez ' + pa.st + ' dont ' + nbS + ' sanctionnée' + (nbS > 1 ? 's' : '') + (moi && I.caFacture ? ' · facture entière : ' + eurP(caTot) + ' HT, ' + (I.nbLignes || 0) + ' tournées' : '') + '</div>' + alertes;
     var q = ($('paQ').value || '').toLowerCase();
     $('paList').innerHTML = '<div class="list">' + F.filter(function(f){ return !q || f.nom.toLowerCase().indexOf(q) >= 0; }).map(function(f){
       var c = f._c, sanc = f.lignes.filter(function(l){ return l.sanc; }).length, abs = f.lignes.filter(function(l){ return l.absent; }).length;
       return '<div class="paRow" data-c="' + esc(f.cle) + '"><div><b>' + esc(f.nom) + '</b><small>' + c.n + ' tournée' + (c.n > 1 ? 's' : '') + ' payée' + (c.n > 1 ? 's' : '') +
         (sanc ? ' · <span style="color:var(--red)">' + sanc + ' sanction' + (sanc > 1 ? 's' : '') + '</span>' : '') + (abs ? ' · <span style="color:var(--amber)">' + abs + ' pas sur la facture</span>' : '') +
-        (f.notes.length ? ' · ' + f.notes.length + ' note' + (f.notes.length > 1 ? 's' : '') : '') + (f.bonus ? ' · <span class="tag t-bonus">Bonus</span>' : '') + '</small></div>' +
+        (f.notes.length ? ' · ' + f.notes.length + ' note' + (f.notes.length > 1 ? 's' : '') : '') + (f.bonus ? ' · <span class="tag t-bonus">Bonus</span>' : '') + (f.sousTraitant ? '' : ' · <span class="tag t-pause">À attribuer</span>') + '</small></div>' +
         '<div class="paNet">' + eurP(c.net) + '<small>' + (f.statut === 'envoyée' ? '<span class="tag t-clos">Envoyée ' + (f.envoyeLe ? new Date(f.envoyeLe).toLocaleDateString('fr-BE') : '') + '</span>' : '<span class="tag t-pause">À envoyer</span>') + '</small></div></div>';
     }).join('') + '</div>';
     Array.prototype.forEach.call(document.querySelectorAll('#paList .paRow'), function(r){ r.onclick = function(){ ouvrirFiche(r.dataset.c); }; });
@@ -1200,7 +1237,7 @@
       var lc = ligneCalc(l, f), spe = l.sanc || l.absent;
       var payeSel = '<select data-i="' + i + '" data-k="pp">' + [100, 50, 0].map(function(v){ var cur = l.pp == null ? (spe ? 0 : 100) : +l.pp; return '<option value="' + v + '"' + (cur === v ? ' selected' : '') + '>' + v + ' %</option>'; }).join('') + '</select>';
       return '<tr class="' + (l.sanc ? 'pSanc' : l.absent ? 'pAbs' : '') + '"><td>' + l.s + '</td><td><b>' + esc(l.n) + '</b>' +
-        (l.sanc ? '<small>Sanction qualité BD Media</small>' : l.absent ? '<small>Pas sur la facture BD Media</small>' : '') + (l.bp && f.bonus ? '<small>Bonus facture ' + l.bp + ' %</small>' : '') + '</td>' +
+        (l.sanc ? '<small>Sanction qualité BD Media</small>' : l.absent ? '<small>Pas sur la facture BD Media</small>' : '') + (l.st && l.st !== sectionDe(f) ? '<small>Tournée de ' + esc(l.st) + '</small>' : '') + (l.bp && f.bonus ? '<small>Bonus facture ' + l.bp + ' %</small>' : '') + '</td>' +
         '<td class="n">' + l.bal + '</td><td><input data-i="' + i + '" data-k="t" inputmode="decimal" value="' + (l.t != null && l.t !== '' ? String(l.t).replace('.', ',') : '') + '" placeholder="' + String(f.tarif).replace('.', ',') + '"></td>' +
         '<td>' + payeSel + '</td><td class="n" id="paB' + i + '">' + (lc.bon ? '+' + eurP(lc.bon) : '') + '</td><td class="n"><b id="paM' + i + '">' + eurP(lc.tot) + '</b></td></tr>';
     }).join('');
@@ -1283,8 +1320,8 @@
   }
   function envoyerTout(){
     var F = fichesDe(pa.p).filter(function(f){ return f.statut !== 'envoyée' && f.tel && ficheCalc(f).net > 0; });
-    if (!F.length) return toast('Toutes les fiches sont déjà envoyées');
-    if (!confirm('Envoyer ' + F.length + ' fiche' + (F.length > 1 ? 's' : '') + ' de paie par WhatsApp aux chauffeurs ?')) return;
+    if (!F.length) return toast('Toutes les fiches de ' + pa.st + ' sont déjà envoyées');
+    if (!confirm('Envoyer ' + F.length + ' fiche' + (F.length > 1 ? 's' : '') + ' de paie par WhatsApp aux chauffeurs de ' + pa.st + ' ?')) return;
     var b = $('paTout'), i = 0, ok = 0, ko = [];
     b.disabled = true;
     (function suite(){
@@ -1375,6 +1412,8 @@
         .catch(function(){ toast('Échec du lancement'); })
         .then(function(){ setTimeout(function(){ b.disabled = false; b.textContent = '🔄 Générer depuis le dernier mail'; }, 5000); });
     };
+    $('stBtn').onclick = function(e){ e.stopPropagation(); $('stMenu').classList.toggle('on'); };
+    document.addEventListener('click', function(e){ if ($('stMenu') && !$('stMenu').contains(e.target)) $('stMenu').classList.remove('on'); });
     $('paTout').onclick = envoyerTout;
     $('paRefresh').onclick = function(){ chargerPaie(true); };
     $('paModal').onclick = function(e){ if (e.target === this) fermerFiche(); };

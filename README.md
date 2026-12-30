@@ -58,6 +58,13 @@ Liste triable par secteur ou par chauffeur (chauffeur de la semaine affichée), 
 Serveur : workflow n8n « Ma tournée — Plaintes, dépôt & temps (beta) » (webhook `tournee-plus`, actions `import` avec `apercu`, `valider`, `statut`, `liste`, `retirer`),
 table « Plaintes adresses ». Positions GPS : Google Maps uniquement.
 
+### Fiches de paie (onglet « 💶 Fiche de paie »)
+
+Menu « Sous-traitant » (Shafik / Yousra / Sara) : chacun ne voit que ses chauffeurs, ses totaux et ses prix fixes. C'est un tri, pas un accès protégé.
+Section d'un chauffeur = « Sous-traitant attribué » dans Notion Chauffeurs (vide = section Shafik, « À attribuer »).
+Prix fixes par section (base + par coach) : table n8n « Prix fixes par sous-traitant », action `prix` du webhook `fiches-paie`. Ils servent à créer les fiches suivantes, jamais à changer une fiche déjà créée.
+Chauffeurs de Yousra et Sara : prix de leur section partout ; chauffeurs de Shafik : prix de la section à qui appartient la tournée.
+
 ### Recrutement (onglet « 🧲 Recrutement »)
 
 Même tableau que la base Notion « Recrutement » (cartes par étape + liste), pour que Sara et Yousra travaillent dans l'admin sans Notion.
