@@ -212,6 +212,7 @@
   .rcLib{font-size:12.5px;color:var(--mut);margin:-2px 0 6px 2px}.rcLib b{color:#166534}
   .rcBig{display:flex;gap:8px;margin-top:14px}.rcBig>*{flex:1;min-width:0;border:0;border-radius:12px;padding:12px 6px;text-align:center;font-weight:700;font-size:15px;line-height:1.35;background:var(--soft);color:var(--ink);text-decoration:none;cursor:pointer}.rcBig small{display:block;font-weight:500;font-size:12.5px;color:var(--mut)}
   .rcBig.gros{margin-top:0}.rcBig.gros>*{padding:16px 6px;font-size:15.5px}.rcBig .x1{background:#dbeafe;color:#1d4ed8}.rcBig .x2{background:#fef3c7;color:#92400e}.rcBig .x3{background:#fee2e2;color:#b91c1c}.rcBig .x4{background:#dcfce7;color:#15803d}
+  .rcBig.vid{margin-top:8px}.rcBig.vid>*{background:#dcfce7;color:#15803d}
   .rcH{margin:16px 0 8px;font-size:15px}.rcEt{margin-top:12px;font-weight:700;font-size:14.5px}.rcDec{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:14.5px;font-weight:600}.rcDec input{width:20px;height:20px}
   .rcPlu{margin-top:14px}.rcPlu summary{cursor:pointer;font-weight:700;color:var(--blue);padding:8px 0}#rcBox{max-width:620px}
   .rcMap{margin-bottom:12px}.rcMc{height:340px;border-radius:14px;overflow:hidden;position:relative;z-index:0;isolation:isolate;background:#e2e8f0}
@@ -1676,6 +1677,15 @@
       .catch(function(e){ c.statut = av; c.maj = avm; c.rappel = avr; c.test = avt; c.envoi = false; toast('Pas enregistré : ' + e.message); }).then(function(){ renderRecrut(); setTimeout(function(){ if (rc.flash === id) rc.flash = null; }, 2500); });
   }
   function rcOpt(L, v, vide){ return '<option value="">' + (vide || '—') + '</option>' + L.map(function(o){ return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
+  // Pendant l'appel : envoie la vidéo explicative au candidat (WhatsApp s'ouvre avec le message prêt, l'étape ne change pas)
+  var RC_VID = { FR: 'Bonjour, suite à notre appel, voici la vidéo qui t’explique le travail en 2 minutes : ', NL: 'Hallo, zoals besproken aan de telefoon: in deze video van 2 minuten leggen we je het werk uit: ' };
+  function rcVideo(c){
+    if (!c.tel || (c.statut && c.statut !== 'En attente')) return '';
+    var L = RC_VID[c.langue] ? [c.langue] : ['FR', 'NL'];
+    return '<div class="rcBig vid">' + L.map(function(l){
+      return '<a data-vid="' + l + '" href="https://wa.me/' + rcWa(c.tel) + '?text=' + encodeURIComponent(RC_VID[l] + 'https://zianitransport1.github.io/secteur/video/' + l.toLowerCase() + '/') + '" target="_blank" rel="noopener">🎬 Envoyer la vidéo ' + l + '<small>Sur WhatsApp, message déjà écrit</small></a>';
+    }).join('') + '</div>';
+  }
   function rcOuvrir(id){
     var c = id ? rcFiche(id) : { nom:'', tel:'', cp:'', statut:'', st: rc.qui, langue:'', vehicule:'', situation:'', dispo:'', com:'', exp:'', rappel:'', test:'', declare:false }; if (!c) return;
     rc.ouverte = id || 'nouveau';
@@ -1688,6 +1698,7 @@
     var ouvert = c.statut === 'Test' || c.statut === 'Chauffeur actif', etape = id ? rcEtape(c) : '';
     $('rcBox').innerHTML = '<div class="paHead"><div><h3>' + (id ? esc(c.nom || 'Sans nom') : 'Nouveau candidat') + '</h3><small>' + (id ? esc(c.source) + (c.indeed ? ' + Indeed' : '') + ' · 📍 ' + (c.cp || '—') + (c.langue ? ' · ' + c.langue : '') + (c.vehicule ? (/^Oui/.test(c.vehicule) ? ' · 🚗 véhicule' : ' · sans véhicule') : '') + ' · ' + esc(c.statut || 'Nouveau') : 'La fiche arrive aussi dans Notion.') + '</small></div><button class="btn" id="rcX">✕</button></div>' +
       (id ? (c.tel ? '<div class="rcBig"><a href="' + rcTelA(c) + '">📞 Appeler<small>' + esc(c.tel) + '</small></a><a href="https://wa.me/' + rcWa(c.tel) + '" target="_blank" rel="noopener">💬 WhatsApp<small>Écrire un message</small></a></div>' : '<div class="hint" style="margin-top:12px">Pas de téléphone : ajoute-le dans « Voir plus ».</div>') +
+        rcVideo(c) +
         (etape ? '<div class="rcEt">' + esc(etape) + '</div>' : '') + (c.statut === 'Chauffeur actif' ? '<div class="rcEt">' + (rcPlace(c) ? '🚚 ' + esc(c.secteurs.join(', ')) : '🟢 Libre : aucun secteur cette semaine') + '</div>' : '') +
         '<h4 class="rcH">' + (c.statut === 'Test' ? 'Résultat du test ?' : c.statut === 'Chauffeur actif' ? 'Il arrête ?' : c.statut === 'Abandon' ? 'Il revient ?' : 'Résultat de l’appel ?') + '</h4><div class="rcBig gros">' + CHOIX[c.statut].map(function(x){ return '<button class="' + x[2] + '" data-vers="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         (ouvert ? '<div class="rcFil"><h4>🔗 Son lien perso</h4>' + (c.lien && c.acces === 'Actif' ? '<div class="rcVite" style="margin:0"><button class="btn" id="rcCop" style="background:#fff">Copier</button><a class="btn" style="background:#fff;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/' + rcWa(c.tel) + '?text=' + encodeURIComponent((c.langue === 'NL' ? 'Hallo, hier is je persoonlijke link van Ziani Transport: ' : 'Bonjour, voici ton lien perso Ziani Transport : ') + c.lien) + '">Envoyer sur WhatsApp</a></div>' : '<div class="hint" style="margin:0 0 8px">Pas encore prêt.</div><button class="btn" id="rcRep" style="background:#fff">Créer maintenant</button>') +
